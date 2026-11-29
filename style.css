@@ -1,0 +1,531 @@
+:root {
+  color-scheme: light;
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --text: #1d2330;
+  --muted: #6b7280;
+  --line: #c9ced8;
+  --line-strong: #1d2330;
+  --error: #d64545;
+  --error-bg: #fde8e8;
+  --accent: #2b59c3;
+  --halo: #2b59c3;
+  --on-accent: #ffffff;
+
+  /* Shared game colours: muted, natural mid-tones that read on light and dark
+     (the same family as Multi Puzzle's Sort blocks). */
+  --m0: #c0694e; /* terracotta */  --m1: #d6a54f; /* ochre */  --m2: #7f9f69; /* sage */
+  --m3: #5f84ad; /* slate blue */  --m4: #c27a8d; /* dusty rose */  --m5: #8a8a4a; /* olive */
+  --m6: #8d7cc0; /* lavender */  --m7: #4f9590; /* teal */
+
+  /* Card backs */
+  --card-back: #dfe6f3;
+  --card-dot: #b9c6df;
+  --card-face: #ffffff;
+}
+
+/* Dark theme (the default; set on <html data-theme="dark"> before the page draws). */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12151c;
+  --surface: #1b2029;
+  --text: #e6e9ef;
+  --muted: #9aa3b2;
+  --line: #353c4a;
+  --line-strong: #c4cad6;
+  --error: #ff7b7b;
+  --error-bg: #3a1f24;
+  --accent: #7ea6ff;
+  --halo: rgb(255 255 255 / 0.7);
+  --on-accent: #12151c;
+
+  --card-back: #2b3344;
+  --card-dot: #3b4558;
+  --card-face: #e9edf4;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+/* No pinch or double-tap zoom: the app is laid out to fit the screen.
+   Scrolling inside pop-ups still works. */
+html { touch-action: pan-x pan-y; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+main {
+  max-width: 520px;
+  /* Exactly the visible height (set by modes.js), so content sized to fit never scrolls. */
+  height: 100%;
+  height: 100dvh;
+  height: var(--app-h, 100dvh);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding:
+    calc(env(safe-area-inset-top) + 10px)
+    calc(env(safe-area-inset-right) + 12px)
+    calc(env(safe-area-inset-bottom) + 12px)
+    calc(env(safe-area-inset-left) + 12px);
+}
+
+[hidden] { display: none !important; }
+
+.view {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.topbar {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.topbar .tabs { flex: 1; min-width: 0; }
+.icon-btn {
+  width: 44px;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 12px;
+  color: var(--accent);
+}
+.icon-btn svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* One column per game (--tabs is set by modes.js / scores.js). */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(var(--tabs, 4), minmax(0, 1fr));
+  padding: 3px;
+  gap: 3px;
+  border-radius: 12px;
+  background: var(--line);
+}
+.tabs button {
+  min-height: 36px;
+  min-width: 0;
+  padding: 0 2px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+}
+/* Many tabs on narrow phones: smaller labels and icon buttons so they all fit. */
+@media (max-width: 400px) {
+  .tabs button { font-size: 0.85rem; }
+  .icon-btn { width: 38px; }
+}
+@media (max-width: 340px) {
+  .tabs button { font-size: 0.78rem; letter-spacing: -0.01em; }
+  .topbar { gap: 6px; }
+  .icon-btn { width: 34px; }
+}
+.tabs button[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+}
+
+header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+/* The tab already names the game, so the heading is for screen readers only. */
+h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+header .status { flex: 1; justify-content: space-between; }
+
+.status {
+  display: flex;
+  gap: 14px;
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+button, select {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:active { transform: scale(0.96); }
+@media (hover: hover) { button:hover { border-color: var(--accent); } }
+
+.top-controls {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 8px;
+}
+.top-controls > * { min-height: 44px; padding: 0 8px; font-size: 0.95rem; }
+
+/* Board sizes itself to fit the screen width and the height left over. */
+.board-wrap {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.message {
+  margin: 0;
+  font-weight: 600;
+  text-align: center;
+  /* Always room for two lines, so text appearing (a hint, a win) doesn't
+     resize the board. */
+  line-height: 1.3;
+  min-height: 2.6em;
+}
+.message.win { color: var(--accent); }
+.message.bad { color: var(--error); }
+
+/* Action buttons under the board, one column each (any number). */
+.actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.actions button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+  min-height: 56px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.actions svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.actions button[aria-pressed="true"] { color: var(--accent); }
+.actions b { font-weight: 700; }
+
+/* Short screens: tighten spacing. */
+@media (max-height: 640px) {
+  main, .view { gap: 6px; }
+  .actions button { min-height: 44px; flex-direction: row; justify-content: center; }
+}
+
+/* Landscape phones: one line on top (tab bar on the left, the game's buttons
+   on the right), the board in the middle, and the actions split either side
+   of it: the first two (and the status) on the left, the rest (and the
+   message) on the right. The view's children join main's grid
+   (display: contents), so the top row can hold the tab bar and the game's own
+   buttons together. */
+@media (orientation: landscape) and (max-height: 600px) {
+  main {
+    max-width: 1000px;
+    display: grid;
+    --top-w: clamp(250px, 46%, 440px);
+    --side: minmax(0, 1fr);
+    --mid: auto;
+    grid-template-columns: var(--side) var(--side) var(--mid) var(--side) var(--side);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    gap: 8px;
+    padding-top: calc(env(safe-area-inset-top) + 8px);
+    padding-bottom: calc(env(safe-area-inset-bottom) + 8px);
+  }
+  .view { display: contents; }
+
+  /* Top line: the two portrait rows side by side. Both span the whole width and
+     are pushed to opposite ends, so they don't depend on the columns below. */
+  .topbar { grid-row: 1; grid-column: 1 / -1; justify-self: start; width: var(--top-w); gap: 6px; }
+  .top-controls {
+    grid-row: 1; grid-column: 1 / -1; justify-self: end;
+    width: calc(100% - var(--top-w) - 12px);
+    gap: 6px;
+  }
+  .tabs button { min-height: 30px; font-size: 0.9rem; padding: 0 4px; }
+  .icon-btn { width: 38px; }
+  .top-controls > * { min-height: 36px; padding: 0 6px; font-size: 0.9rem; }
+
+  /* Board in the middle column, as tall as the space under the top line. */
+  .board-wrap { grid-row: 2 / -1; grid-column: 3; margin: 0 8px; }
+
+  /* Left: status at the top, first two actions at the bottom. */
+  header { grid-row: 2; grid-column: 1 / 3; align-self: start; }
+  header .status { flex-direction: column; gap: 2px; font-size: 0.9rem; }
+
+  /* Right: the message above the last actions. */
+  .message { grid-row: 2 / 4; grid-column: 4 / 6; align-self: center; text-wrap: balance; }
+
+  .actions { display: contents; }
+  .actions button { grid-row: 4; min-height: 52px; flex-direction: column; justify-content: center; padding: 6px 0; }
+  .actions button:nth-child(1) { grid-column: 1; }
+  .actions button:nth-child(2) { grid-column: 2; }
+  .actions button:nth-child(3) { grid-column: 4; }
+  .actions button:nth-child(4) { grid-column: 5; }
+}
+/* Small landscape phones (e.g. iPhone SE): give the tabs a bit more of the top line. */
+@media (orientation: landscape) and (max-height: 600px) and (max-width: 640px) {
+  main { --top-w: 49%; }
+  .tabs { grid-template-columns: repeat(var(--tabs, 4), auto); }
+  .tabs button { font-size: 0.75rem; letter-spacing: -0.01em; }
+  .topbar { gap: 4px; }
+  .icon-btn { width: 32px; }
+}
+
+/* ===================== Pop-ups ===================== */
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 0.45);
+}
+.rules {
+  width: min(100%, 400px);
+  max-height: 100%;
+  overflow: auto;
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 18px 20px;
+  line-height: 1.45;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.25);
+}
+.rules h2 { margin: 0 0 8px; font-size: 1.2rem; }
+/* App version in the top right corner of the rules pop-ups. */
+.rules { position: relative; }
+.rules:focus { outline: none; }
+.app-version {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.rules p { margin: 8px 0; }
+.rules button {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.modal-buttons { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+.rules .modal-buttons button.secondary {
+  background: var(--surface);
+  color: var(--error);
+  border-color: var(--line);
+}
+.rules .modal-buttons button.neutral { color: var(--text); }
+
+/* Preferences pop-up: labelled groups of menus. */
+.prefs .opt-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 8px;
+  margin-top: 14px;
+}
+.opt-group select { min-height: 44px; padding: 0 8px; font-size: 0.95rem; min-width: 0; }
+.opt-label {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding-left: 2px;
+}
+.opt-group select.wide { grid-column: 1 / -1; }
+.prefs .note { min-height: 1.45em; margin: 10px 0 0; font-size: 0.85rem; color: var(--muted); }
+
+/* Best results */
+.scores-tabs { margin: 4px 0 10px; }
+.rules .scores-tabs button {
+  width: auto;
+  min-height: 36px;
+  margin: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+}
+.rules .scores-tabs button[aria-selected="true"] { background: var(--surface); color: var(--text); }
+#scores-body { min-height: 9.5em; }
+.scores table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.scores th, .scores td {
+  padding: 6px 4px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.scores th:first-child { text-align: left; }
+.scores thead th { color: var(--muted); font-weight: 600; font-size: 0.85rem; }
+.scores tbody th { font-weight: 500; }
+.scores .note { color: var(--muted); font-size: 0.85rem; }
+
+/* Landscape phones: preference groups side by side, menus stacked in each. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .rules.prefs { width: min(100%, 600px); padding: 12px 16px; }
+  .prefs h2 { margin-bottom: 0; }
+  .prefs-groups { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; }
+  .prefs .opt-group { grid-template-columns: minmax(0, 1fr); align-content: start; margin-top: 8px; }
+  .opt-group select { min-height: 40px; }
+  .prefs .note { margin-top: 6px; }
+  .rules.scores { width: min(100%, 560px); padding: 12px 16px; }
+  .scores h2 { margin-bottom: 4px; }
+  .scores-tabs { margin-bottom: 4px; }
+  #scores-body { min-height: 0; }
+  .scores th, .scores td { padding: 4px; }
+  .scores .note { margin: 6px 0 0; }
+}
+
+/* Shared animation: a quick grow and settle (a win, a match). */
+@keyframes pop {
+  0% { transform: scale(0.85); }
+  60% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+@keyframes shake {
+  0%, 100% { translate: 0; }
+  25% { translate: -3px; }
+  75% { translate: 3px; }
+}
+
+/* ===================== Pairs ===================== */
+
+/* --cols × --rows cards (set by pairs-app.js). The board keeps the grid's shape
+   and is as big as the width and the height left over allow. */
+.p-board {
+  --cols: 4;
+  --rows: 4;
+  --gap: clamp(5px, 1.6vw, 9px);
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+  gap: var(--gap);
+  aspect-ratio: var(--cols) / var(--rows);
+  width: min(100%, calc((100vh - 290px) * var(--cols) / var(--rows)));
+  width: min(100%, calc((var(--app-h, 100dvh) - 290px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * var(--cols) / var(--rows)));
+  container-type: inline-size;
+}
+
+.card {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  perspective: 600px;
+  border-radius: 10px;
+}
+.card:active { transform: none; }
+.card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.card-inner {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.3s ease;
+}
+.card.up .card-inner { transform: rotateY(180deg); }
+.card-back, .card-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+/* Face down: a soft dotted back. */
+.card-back {
+  background:
+    radial-gradient(circle, var(--card-dot) 0 18%, transparent 20%) 0 0 / 25% 25%,
+    var(--card-back);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--card-dot) 70%, transparent);
+}
+@media (hover: hover) { .card:not(.up):hover .card-back { box-shadow: inset 0 0 0 2px var(--accent); } }
+.card-face {
+  transform: rotateY(180deg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--card-face);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+}
+.card-face svg { width: 62%; height: 62%; fill: var(--c); }
+.card.matched .card-face { opacity: 0.45; }
+.card.matched { cursor: default; }
+.p-board.solved .card-face { opacity: 1; animation: pop 0.4s ease-out; }
+
+/* Landscape phones: the grid turns on its side (columns become rows), so it
+   fits the wide, short space. Cards keep their places relative to each other. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .p-board {
+    grid-template-columns: repeat(var(--rows), minmax(0, 1fr));
+    grid-template-rows: repeat(var(--cols), minmax(0, 1fr));
+    grid-auto-flow: column;
+    aspect-ratio: var(--rows) / var(--cols);
+    width: calc((var(--app-h, 100dvh) - 66px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * var(--rows) / var(--cols));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-inner { transition: none; }
+  .p-board.solved .card-face { animation: none; }
+}
+
+/* ===================== Theme toggle ===================== */
+/* Show the icon for the theme you'd switch to. */
+:root[data-theme="dark"] .icon-moon,
+:root:not([data-theme="dark"]) .icon-sun { display: none; }
+
+/* iOS zooms in on any menu with text under 16px when it is tapped, so menus
+   stay at 16px (after the rules above that set smaller sizes). */
+select, .top-controls > select, .opt-group select { font-size: 16px; }

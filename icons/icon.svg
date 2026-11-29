@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Memory Games: a 2 × 2 of cards, two face down and a matching pair (stars) face up.
+       As games are added this can become one square per game, like Multi Puzzle's icon. -->
+  <rect width="512" height="512" fill="#12151c"/>
+  <g transform="translate(100 100)">
+    <rect width="148" height="148" rx="22" fill="#f6f7f9"/>
+    <path transform="translate(14 14) scale(5)" fill="#d6a54f" d="m12 2.5 2.8 6.1 6.7.7-5 4.5 1.4 6.6L12 17l-5.9 3.4 1.4-6.6-5-4.5 6.7-.7Z"/>
+  </g>
+  <g transform="translate(264 100)">
+    <rect width="148" height="148" rx="22" fill="#2b3344"/>
+    <g fill="#3f4a60"><circle cx="37" cy="37" r="10"/><circle cx="111" cy="37" r="10"/><circle cx="74" cy="74" r="10"/><circle cx="37" cy="111" r="10"/><circle cx="111" cy="111" r="10"/></g>
+  </g>
+  <g transform="translate(100 264)">
+    <rect width="148" height="148" rx="22" fill="#2b3344"/>
+    <g fill="#3f4a60"><circle cx="37" cy="37" r="10"/><circle cx="111" cy="37" r="10"/><circle cx="74" cy="74" r="10"/><circle cx="37" cy="111" r="10"/><circle cx="111" cy="111" r="10"/></g>
+  </g>
+  <g transform="translate(264 264)">
+    <rect width="148" height="148" rx="22" fill="#f6f7f9"/>
+    <path transform="translate(14 14) scale(5)" fill="#d6a54f" d="m12 2.5 2.8 6.1 6.7.7-5 4.5 1.4 6.6L12 17l-5.9 3.4 1.4-6.6-5-4.5 6.7-.7Z"/>
+  </g>
+</svg>
