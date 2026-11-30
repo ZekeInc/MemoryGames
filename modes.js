@@ -223,6 +223,33 @@
     if (navigator.vibrate) navigator.vibrate(pattern);
   }
 
+  // A short beep at `frequency` Hz for `ms` milliseconds, for games with
+  // sounds (Sequence's pads). The audio is made by the browser, so there are no
+  // sound files. Phones only allow sound after a tap, so the first call must
+  // come from one (e.g. turning the sound on); later calls can come from timers.
+  const TONE_VOLUME = 0.25;   // 0–1
+  const TONE_FADE_S = 0.02;   // fade in/out, in seconds, so tones don't click
+  let audio = null;
+  function tone(frequency, ms) {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    if (!audio) audio = new AudioContext();
+    if (audio.state === 'suspended') audio.resume();
+    const start = audio.currentTime;
+    const end = start + Math.max(ms / 1000, TONE_FADE_S * 3);
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(TONE_VOLUME, start + TONE_FADE_S);
+    gain.gain.setValueAtTime(TONE_VOLUME, end - TONE_FADE_S);
+    gain.gain.exponentialRampToValueAtTime(0.0001, end);
+    oscillator.connect(gain).connect(audio.destination);
+    oscillator.start(start);
+    oscillator.stop(end);
+  }
+
   // Confirm before losing progress: true if there is nothing to lose, or the
   // player agrees.
   const confirmLose = (inProgress, text) => !inProgress || confirm(text);
@@ -242,11 +269,11 @@
   // The app's version, shown in the corner of the rules pop-ups: major.minor.
   // Major = one more for each new game; minor = one more for any other
   // release (1.9 is followed by 1.10). Keep CACHE in sw.js the same.
-  const VERSION = '1.0';
+  const VERSION = '2.0';
   document.querySelectorAll('.app-version').forEach((el) => { el.textContent = `v${VERSION}`; });
 
   window.GameMode = {
-    MODES, isActive, formatTime, timer, clock, popup, rules, message, buzz, confirmLose,
+    MODES, isActive, formatTime, timer, clock, popup, rules, message, buzz, tone, confirmLose,
     whenShown, reducedMotion, VERSION,
   };
 })();

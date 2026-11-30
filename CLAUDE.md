@@ -1,7 +1,7 @@
 # Memory Games
 
 Mobile-first memory games web app, built the same way as its sister app Multi Puzzle
-(https://github.com/ZekeInc/Multi-Puzzle). Games so far: **Pairs**. Plain HTML/CSS/JavaScript, no
+(https://github.com/ZekeInc/Multi-Puzzle). Games so far: **Pairs**, **Sequence**. Plain HTML/CSS/JavaScript, no
 dependencies and no build step. Hosted on GitHub Pages at https://zekeinc.github.io/MemoryGames/
 (once Pages is turned on: Settings → Pages → Deploy from a branch → `main` / root; updates 1–2 minutes
 after a merge to `main`). Installable as a home-screen app and works offline.
@@ -17,10 +17,12 @@ a tab, a `<section class="view">`, a logic file and a UI file, and registers its
 | `index.html` | All markup: tab bar, one `<section class="view">` per game, pop-ups (rules, preferences, best results) |
 | `style.css` | All styles. Theme colours are CSS variables on `:root` (light) and `:root[data-theme="dark"]`; shared game colours `--m0`–`--m7` |
 | `theme.js` | Light/dark toggle. Dark is the default; an inline script in `<head>` applies the saved theme before the page draws |
+| `forgiving.js` | Forgiving mode toggle (♥ button next to the theme button) for every game (`Forgiving`, below) |
 | `modes.js` | Tab switching and the pieces the games share (`GameMode`, below). The games are read from the tab bar's `[data-mode]` buttons |
 | `scores.js` | Best results per game and setting, plus the 🏆 pop-up (`Scores`, below). Games register themselves; kept in memory after the first read |
 | `common.js` | Logic helpers with no DOM code (`Common`): `rng(seed)`, `randInt`, `shuffle`, `sample`, `range`, `sequence` |
 | `pairs.js` / `pairs-app.js` | Pairs logic (deal) / Pairs UI. The reference game: copy its shape for new games |
+| `sequence.js` / `sequence-app.js` | Sequence logic (sequence, playback timing) / Sequence UI |
 | `sw.js` | Service worker: offline cache, network-first (falls back to the cached copy if the network takes over 3 s) |
 | `TODO.md` | Planned work and ideas for later |
 | `manifest.webmanifest`, `icons/` | Home-screen install. `icon.svg` is the source; PNGs are rendered from it with Playwright (`icon-maskable-512.png` has the art scaled to 88% on the background colour for Android masks) |
@@ -43,6 +45,17 @@ in Node with `require()` for testing. A logic file that needs `common.js` gets i
 - `popup(modal, openButton, focusEl, dismiss)`, `rules(prefix)` (wires `#<prefix>-rules`,
   `#<prefix>-rules-text`, `#<prefix>-rules-close`), `message(el)` → `set(text, cls)`, `buzz(pattern)`,
   `confirmLose(inProgress, text)`, `whenShown(mode, fn)`, `reducedMotion()`, `formatTime(ms)`, `VERSION`.
+- `tone(frequency, ms)`: a short beep made by the browser (Web Audio, no sound files). The first call must
+  come from a tap (phones block sound until then); Sequence plays one when its sound is turned on.
+
+`Forgiving` (`forgiving.js`): app-wide forgiving mode, on by default, saved under `forgiving` (`on`/`off`).
+- `Forgiving.isOn()`: read it **when a mistake happens** (it can change mid-game). On: the game goes on
+  after a mistake, but the score for best results is recorded at the **first** mistake and later play is
+  practice. Off: a mistake ends the game. Fires `forgivingchange` on `window` (`detail` = on).
+
+Shared grid board (`style.css`, `.grid-board`): a `--cols` × `--rows` grid that keeps its shape, fills the
+space left over (sized from `--app-h`) and turns on its side in landscape. Give a game's board the classes
+`grid-board <prefix>-board` and set `--cols` / `--rows` from its UI file. Used by Pairs and Sequence.
 
 `Scores` (`scores.js`):
 - `register(game, { title, kind, column, format, keys | label + order })`. `kind` is `'time'` (default,
@@ -72,6 +85,20 @@ in Node with `require()` for testing. A logic file that needs `common.js` gets i
    the description in `index.html` / `manifest.webmanifest`, and the icon (one square per game, like
    Multi Puzzle's 2 × 2) when it makes sense.
 7. Test it as in **Testing** with every game's tab, including more tabs on 320px-wide phones.
+
+## Coding rules
+
+- Variable names in readable English (no cryptic abbreviations).
+- Reuse as much as possible between games: shared code, the grid board, pictures, settings. If a new game
+  needs something another game could use, put it in the shared files (`modes.js`, `common.js`,
+  `style.css`'s shared sections) rather than in the game.
+- Keep functions small; each does one thing.
+- No magic numbers: use named constants (like `FLIP_BACK_MS`).
+- Comment the why, not just the what, so the code is easy to change.
+- Keep game logic (no DOM) separate from UI code.
+- Neutral colour scheme for the app; game pieces use the muted `--m0`–`--m7` colours.
+- **Options get their own bests:** a preference that changes how hard a game is (Look first, Sequence's
+  speed) gets its own best-result key, like `hard-look3` or `6-steady`.
 
 ## Conventions
 
@@ -114,7 +141,7 @@ in Node with `require()` for testing. A logic file that needs `common.js` gets i
 - The app's version is `major.minor`, shown as e.g. `v1.0` in the top right of the rules pop-ups
   (`.app-version`, filled from `VERSION` in `modes.js`). `CACHE` in `sw.js` is `memory-games-v<version>`:
   always change both together.
-- **Major** (N.0): one more whenever a new game is added (1.0 = Pairs).
+- **Major** (N.0): one more whenever a new game is added (1.0 = Pairs, 2.0 = Sequence).
 - **Minor** (1.N): one more for any other release, however small. After 1.9 comes 1.10, then 1.11.
 - Bump once per release (pull request), not per commit.
 
@@ -132,6 +159,24 @@ in Node with `require()` for testing. A logic file that needs `common.js` gets i
 - **Peek** shows every card for `PEEK_MS` (1.5 s) and makes the game helped. **Reveal** shows all cards and
   ends the game (asks first).
 - Best-time keys: the level, plus `-look3` / `-look5` with Look first (e.g. `hard-look3`).
+
+## Sequence game notes
+
+- Watch the pads light up, then tap them in the same order; each round adds one pad to the end. Score =
+  the longest sequence repeated correctly (`Scores` kind `'score'`, column `Longest`). A score of 0 counts as
+  played but is never a best.
+- Levels (`Sequence.LEVELS`, keyed by the number of pads, portrait columns × rows): 4 = 2 × 2, 6 = 2 × 3,
+  8 = 2 × 4. Pad colours `--m0`–`--m7`, tones from a pentatonic scale (`PAD_TONES`).
+- The whole sequence (`Sequence.MAX_LENGTH` = 99 pads) is made when the game starts, so a saved game
+  carries on with the same one; round N plays the first N. A saved game restarts at the start of its round.
+- Playback timing: `Sequence.timing(length, speedUp)`. Speed-up (default) gets faster at lengths 6, 10
+  and 14, like the classic toy; **Steady** keeps the first speed.
+- Mistakes: the right pad lights up, the score is recorded (once), then forgiving mode plays the round
+  again as practice; otherwise the game is over.
+- **Replay** (help) plays the round again and marks the game helped, unless the score is already recorded.
+- Pads answer on `pointerdown` (no click delay). **Sound** is off by default, saved under
+  `sequence-sound-v1`.
+- Best keys: the number of pads, plus `-steady` with speed-up off (e.g. `6`, `6-steady`).
 
 ## Testing
 
