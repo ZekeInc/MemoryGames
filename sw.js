@@ -3,7 +3,7 @@
 // CLAUDE.md): change both together for every release, so phones pick it up.
 // Every cache this app makes starts with CACHE_PREFIX (see 'activate').
 const CACHE_PREFIX = 'memory-games-';
-const CACHE = `${CACHE_PREFIX}v7.2`;
+const CACHE = `${CACHE_PREFIX}v7.3`;
 const FILES = [
   './',
   'index.html',
