@@ -5,7 +5,11 @@
 (function () {
   'use strict';
 
-  const KEY = 'game-mode';
+  // Named for this app: other apps on the same site (zekeinc.github.io, e.g.
+  // Multi Puzzle) share localStorage, and a shared 'game-mode' made each app
+  // forget the other's last game. OLD_KEY is read once, if it names one of ours.
+  const KEY = 'memory-games-mode';
+  const OLD_KEY = 'game-mode';
   // One button per game in the picker pop-up, in the order they are listed.
   const gameButtons = [...document.querySelectorAll('#games-modal [data-mode]')];
   const MODES = gameButtons.map((button) => button.dataset.mode);
@@ -28,7 +32,10 @@
   }
 
   let saved = MODES[0];
-  try { saved = localStorage.getItem(KEY) || MODES[0]; } catch (e) { /* ignore */ }
+  try {
+    const old = localStorage.getItem(OLD_KEY);
+    saved = localStorage.getItem(KEY) || (MODES.includes(old) ? old : MODES[0]);
+  } catch (e) { /* ignore */ }
   setMode(saved, false);
 
   // Size the app to the height that is actually visible. On phones, 100dvh can
@@ -388,7 +395,7 @@
   // The app's version, shown in the corner of the rules pop-ups: major.minor.
   // Major = one more for each new game; minor = one more for any other
   // release (1.9 is followed by 1.10). Keep CACHE in sw.js the same.
-  const VERSION = '7.1';
+  const VERSION = '7.2';
   document.querySelectorAll('.app-version').forEach((el) => { el.textContent = `v${VERSION}`; });
 
   window.GameMode = {

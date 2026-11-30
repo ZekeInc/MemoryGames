@@ -130,6 +130,10 @@ landscape it sits bottom right, with the message top right.
 - **Cache busting:** when changing any CSS/JS file, bump its `?v=` number in `index.html` and
   bump the version (see Versions), which also names `CACHE` in `sw.js`, so installed copies pick up the
   change. If you add a file, add it to the `FILES` list in `sw.js` too.
+- **Shared site:** the app lives at `zekeinc.github.io/MemoryGames/`, the same site as Multi Puzzle, so
+  the two share `localStorage` and cache storage. Name app-wide keys for this app (`memory-games-mode`),
+  and the service worker only deletes caches starting with `CACHE_PREFIX` (`memory-games-`). The theme key
+  (`theme`) is shared on purpose: switching the theme in one app switches both.
 - **Each game** keeps its own state and saved progress in `localStorage` (`<game>-save-v1`, e.g.
   `pairs-save-v1`). Its timer comes from `GameMode.timer` and its timed waits from `GameMode.clock`,
   both of which stop when the game's tab is hidden or the app goes to the background.
@@ -166,7 +170,7 @@ landscape it sits bottom right, with the message top right.
 ## Versions
 
 - The app's version is `major.minor`, shown as e.g. `v1.0` in the top right of the rules pop-ups
-  (`.app-version`, filled from `VERSION` in `modes.js`). `CACHE` in `sw.js` is `memory-games-v<version>`:
+  (`.app-version`, filled from `VERSION` in `modes.js`). `CACHE` in `sw.js` is `memory-games-v<version>` (`CACHE_PREFIX` + `v<version>`):
   always change both together.
 - **Major** (N.0): one more whenever a new game is added (1.0 = Pairs, 2.0 = Sequence, 7.0 = What's
   missing, Where was it, Grid recall, N-back and Number span, added together).
