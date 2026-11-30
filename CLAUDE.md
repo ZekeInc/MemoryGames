@@ -1,40 +1,47 @@
 # Memory Games
 
 Mobile-first memory games web app, built the same way as its sister app Multi Puzzle
-(https://github.com/ZekeInc/Multi-Puzzle). Games so far: **Pairs**, **Sequence**. Plain HTML/CSS/JavaScript, no
+(https://github.com/ZekeInc/Multi-Puzzle). Games so far: **Pairs**, **Sequence**, **What's missing**, **Where was it**, **Grid recall**, **N-back**, **Number span**. Plain HTML/CSS/JavaScript, no
 dependencies and no build step. Hosted on GitHub Pages at https://zekeinc.github.io/MemoryGames/
 (once Pages is turned on: Settings → Pages → Deploy from a branch → `main` / root; updates 1–2 minutes
 after a merge to `main`). Installable as a home-screen app and works offline.
 
 The app is built from **modular pieces**: the shared files know nothing about the games. Each game is
-a tab, a `<section class="view">`, a logic file and a UI file, and registers itself where needed
-(see **Adding a game**).
+an entry in the game picker, a `<section class="view">`, a logic file and a UI file, and registers itself
+where needed (see **Adding a game**). Switching games: the **game picker** button at the top (shows the
+game being played) opens a pop-up listing every game (`#games-modal`).
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `index.html` | All markup: tab bar, one `<section class="view">` per game, pop-ups (rules, preferences, best results) |
+| `index.html` | All markup: top bar (game picker, 🏆, ♥, theme), one `<section class="view">` per game, pop-ups (game list, rules, preferences, best results) |
 | `style.css` | All styles. Theme colours are CSS variables on `:root` (light) and `:root[data-theme="dark"]`; shared game colours `--m0`–`--m7` |
 | `theme.js` | Light/dark toggle. Dark is the default; an inline script in `<head>` applies the saved theme before the page draws |
 | `forgiving.js` | Forgiving mode toggle (♥ button next to the theme button) for every game (`Forgiving`, below) |
-| `modes.js` | Tab switching and the pieces the games share (`GameMode`, below). The games are read from the tab bar's `[data-mode]` buttons |
+| `modes.js` | Game switching and the pieces the games share (`GameMode`, below). The games are read from the `[data-mode]` buttons in `#games-modal` |
 | `scores.js` | Best results per game and setting, plus the 🏆 pop-up (`Scores`, below). Games register themselves; kept in memory after the first read |
 | `common.js` | Logic helpers with no DOM code (`Common`): `rng(seed)`, `randInt`, `shuffle`, `sample`, `range`, `sequence` |
+| `pictures.js` | The 15 pictures the games share (`Pictures`): `COUNT`, `NAMES`, `svg(n)` (coloured `--m0`–`--m7`). No DOM code |
 | `pairs.js` / `pairs-app.js` | Pairs logic (deal) / Pairs UI. The reference game: copy its shape for new games |
 | `sequence.js` / `sequence-app.js` | Sequence logic (sequence, playback timing) / Sequence UI |
+| `missing.js` / `missing-app.js` | What's missing logic (`Missing.round`) / UI |
+| `where.js` / `where-app.js` | Where was it logic (`Where.round`) / UI |
+| `grid.js` / `grid-app.js` | Grid recall logic (`GridRecall`: pattern, `isCorrect`, `maxCount`) / UI |
+| `nback.js` / `nback-app.js` | N-back logic (`NBack.create`, `isMatch`, `percent`) / UI |
+| `numbers.js` / `numbers-app.js` | Number span logic (`NumberSpan.create`, `answer`) / UI |
 | `sw.js` | Service worker: offline cache, network-first (falls back to the cached copy if the network takes over 3 s) |
 | `TODO.md` | Planned work and ideas for later |
 | `manifest.webmanifest`, `icons/` | Home-screen install. `icon.svg` is the source; PNGs are rendered from it with Playwright (`icon-maskable-512.png` has the art scaled to 88% on the background colour for Android masks) |
 
-Logic files (`common.js`, `pairs.js`, and each new game's logic file) have no DOM code and can be loaded
+Logic files (`common.js`, `pictures.js`, and each game's logic file) have no DOM code and can be loaded
 in Node with `require()` for testing. A logic file that needs `common.js` gets it with
 `require('./common.js')` in Node and `root.Common` in the browser (see `pairs.js`).
 
 ## Shared building blocks
 
 `GameMode` (`modes.js`):
-- `isActive(mode)`, `MODES` (from the tab bar, in order), `modechange` event on `window` when the tab changes.
+- `isActive(mode)`, `MODES` (from the game picker, in order), `modechange` event on `window` when the game changes.
 - `timer(mode, el, canRun, save)` → `start`, `pause`, `reset(ms)`, `ms()`, `show()`. Runs only while the
   game's tab shows and the app is in front; pauses and saves when hidden. `canRun()` = an unfinished game
   is being played (Pairs: not during the look-first countdown). One shared tick redraws the showing timer.
@@ -45,6 +52,16 @@ in Node with `require()` for testing. A logic file that needs `common.js` gets i
 - `popup(modal, openButton, focusEl, dismiss)`, `rules(prefix)` (wires `#<prefix>-rules`,
   `#<prefix>-rules-text`, `#<prefix>-rules-close`), `message(el)` → `set(text, cls)`, `buzz(pattern)`,
   `confirmLose(inProgress, text)`, `whenShown(mode, fn)`, `reducedMotion()`, `formatTime(ms)`, `VERSION`.
+- `onPress(el, fn)`: runs on pointerdown (no wait for the finger to lift) and on keyboard click.
+  `restartAnimation(el, cls)`: replays a CSS animation class (`shake`, `flash`).
+- `tiles(board, cols, rows, onTap)` → buttons: fills a `.grid-board` with square `.tile` buttons (no
+  `onTap`: not tappable). `drawTile(tile, cls, html, label)`: sets a tile's look, skipping unchanged tiles.
+  Tile looks (`style.css`): `lit`, `picture`, `gap`, `right`, `wrong`, `missed`.
+- `preferences(prefix, { fill, apply, inProgress })`: wires a game's ⚙ pop-up (see Conventions).
+- `scoreKeeper(mode, key, helpNote)` → `{ recorded, score, helped, reset, help, record(score),
+  mistake(score) → { forgiving, text }, toJSON, load }`: the forgiving-mode scoring for "keep going until
+  a mistake" games. The score is saved once (first mistake, or the end); `mistake()` reads
+  `Forgiving.isOn()` and returns the message. `practiceNote(keeper, text)` adds "(practice: score stays N)".
 - `tone(frequency, ms)`: a short beep made by the browser (Web Audio, no sound files). The first call must
   come from a tap (phones block sound until then); Sequence plays one when its sound is turned on.
 
@@ -54,8 +71,15 @@ in Node with `require()` for testing. A logic file that needs `common.js` gets i
   practice. Off: a mistake ends the game. Fires `forgivingchange` on `window` (`detail` = on).
 
 Shared grid board (`style.css`, `.grid-board`): a `--cols` × `--rows` grid that keeps its shape, fills the
-space left over (sized from `--app-h`) and turns on its side in landscape. Give a game's board the classes
-`grid-board <prefix>-board` and set `--cols` / `--rows` from its UI file. Used by Pairs and Sequence.
+space left over (sized from `--app-h` minus `--board-reserve`) and turns on its side in landscape. Give a
+game's board the classes `grid-board <prefix>-board` and set `--cols` / `--rows` from its UI file (or use
+`GameMode.tiles`).
+
+Play row (`style.css`, `.play-row`, in views with class `with-play-row`): a row under the message that
+always keeps its height (so the board never jumps), holding the button or choices of the moment: a
+**Ready** button (`.ready-btn`, for "tap when ready"), the answer choices (`.choices` of tiles), or
+N-back's Match button. Views with one reserve more height for the board (`--board-reserve: 356px`). In
+landscape it sits bottom right, with the message top right.
 
 `Scores` (`scores.js`):
 - `register(game, { title, kind, column, format, keys | label + order })`. `kind` is `'time'` (default,
@@ -64,8 +88,8 @@ space left over (sized from `--app-h`) and turns on its side in landscape. Give 
   named by `label(key)`, sorted by `order(key)`.
 - `record(game, key, value, eligible)` → `{ best, previous, isNew }`; `bestLabel(game, key)` →
   `'Best: …'`; `verdict(result, helped, note)` = end of the win message. Fires `scoreschange`.
-- The 🏆 pop-up builds one button per registered game (hidden while there is only one game), opens on the
-  game being played, and Reset clears only the shown game. Stored under `best-v1` as `game:key` →
+- The 🏆 pop-up has a menu with one entry per registered game (hidden while there is only one game),
+  opens on the game being played, and Reset clears only the shown game. Stored under `best-v1` as `game:key` →
   `{ best, played }`.
 
 ## Adding a game
@@ -74,17 +98,17 @@ space left over (sized from `--app-h`) and turns on its side in landscape. Give 
 2. **UI** `<game>-app.js`: an IIFE like `pairs-app.js`: `state`, `GameMode.timer`, `GameMode.clock`,
    `Scores.register`, save/load to `localStorage` key `<game>-save-v1`, `GameMode.rules('<prefix>')`,
    preferences pop-up, and start inside `GameMode.whenShown('<game>', …)`.
-3. **Markup** in `index.html`: a tab `<button role="tab" id="tab-<game>" data-mode="<game>"
-   aria-controls="<game>-view">` in the top `.tabs`, and `<section class="view" id="<game>-view" hidden>`
-   with the same parts in the same order as Pairs: `header` (h1 + `.status`), `.top-controls`, pop-ups,
-   `.board-wrap`, `.message`, `.actions` (up to four; in landscape the first two sit left of the board,
-   the rest right). Element ids use a short prefix (Pairs: `p-`). Add its `<script>` tags (logic, then UI).
+3. **Markup** in `index.html`: a `<button data-mode="<game>">` (icon, `.game-name`, `.game-about`) in
+   `#games-modal .game-list`, and `<section class="view" id="<game>-view" hidden>` with the same parts in
+   the same order as the others: `header` (h1 + `.status`), `.top-controls`, pop-ups, `.board-wrap`,
+   `.message`, (`.play-row`, with class `with-play-row` on the view), `.actions` (up to four; in landscape
+   the first two sit left of the board, the rest right). Element ids use a short prefix (Pairs: `p-`).
+   Add its `<script>` tags (logic, then UI).
 4. **Styles** in `style.css`: a `/* ===== <Game> ===== */` section; board sized from `--app-h`.
 5. **Service worker**: add the files to `FILES` in `sw.js`.
-6. **Version**: one more **major** (e.g. 1.x → 2.0). Update the game list in this file and `README.md`,
-   the description in `index.html` / `manifest.webmanifest`, and the icon (one square per game, like
-   Multi Puzzle's 2 × 2) when it makes sense.
-7. Test it as in **Testing** with every game's tab, including more tabs on 320px-wide phones.
+6. **Version**: one more **major** per game (e.g. 1.x → 2.0). Update the game list in this file and
+   `README.md`, and the description in `index.html` / `manifest.webmanifest` if it names the games.
+7. Test it as in **Testing**, opening every game from the picker, on 320px-wide phones too.
 
 ## Coding rules
 
@@ -113,19 +137,21 @@ space left over (sized from `--app-h`) and turns on its side in landscape. Give 
   phone's back button (Android) call `dismiss` (default: close), and closing refocuses the opening button.
   Opening pushes a history entry that back pops (`popstate`); closing any other way calls `history.back()`
   to take it off again, so back with nothing open still leaves the app.
-- **Preferences** pop-ups (⚙, `#<prefix>-prefs-modal`): changes apply only on **New game**; Cancel /
-  Escape / tapping outside revert.
+- **Preferences** pop-ups (⚙, `#<prefix>-prefs-modal`, wired by `GameMode.preferences`): changes apply
+  only on **New game**; Cancel / Escape / tapping outside revert.
+- **Saving** for the newer games is between rounds: a reopened game carries on with a new round at the
+  same streak / length, or shows the final score if it was over.
 - **Speed:** a game only deals when its tab is first opened (`GameMode.whenShown`). Redraws skip items
   whose look hasn't changed (`shown[]` in Pairs).
 - **Help** (hints, Peek, Reveal/Solve) marks a game as helped, so it can't set a best.
 - **Themes:** check UI changes in both dark and light. Don't use `prefers-color-scheme`; the
   theme comes from `data-theme` on `<html>`. Game colours come from `--m0`–`--m7` (muted mid-tones that
   read on both themes).
-- **Layout:** must fit phones down to 320px wide with no scrolling (tab labels and icon buttons shrink under
+- **Layout:** must fit phones down to 320px wide with no scrolling (the icon buttons shrink under
   400px / 340px wide, and on landscape phones under 640px wide), and landscape phones
   (under `@media (orientation: landscape) and (max-height: 600px)`: `.view` is `display: contents` and `main`
-  is a 5-column grid; top line = tab bar left + the game's `.top-controls` right; board centred; actions
-  split 2 | 2 either side, status top-left, message above the right actions).
+  is a 5-column grid; top line = game picker and icon buttons left + the game's `.top-controls` right; board
+  centred; actions split 2 | 2 either side, status top-left, message above the right actions).
   Respect `prefers-reduced-motion` for animations.
   `main` is exactly the visible height: `--app-h`, set from `visualViewport` in `modes.js`
   (`100dvh` can disagree with what mobile browsers really show, e.g. Android Chrome / Samsung Internet with
@@ -141,7 +167,8 @@ space left over (sized from `--app-h`) and turns on its side in landscape. Give 
 - The app's version is `major.minor`, shown as e.g. `v1.0` in the top right of the rules pop-ups
   (`.app-version`, filled from `VERSION` in `modes.js`). `CACHE` in `sw.js` is `memory-games-v<version>`:
   always change both together.
-- **Major** (N.0): one more whenever a new game is added (1.0 = Pairs, 2.0 = Sequence).
+- **Major** (N.0): one more whenever a new game is added (1.0 = Pairs, 2.0 = Sequence, 7.0 = What's
+  missing, Where was it, Grid recall, N-back and Number span, added together).
 - **Minor** (1.N): one more for any other release, however small. After 1.9 comes 1.10, then 1.11.
 - Bump once per release (pull request), not per commit.
 
@@ -153,7 +180,7 @@ space left over (sized from `--app-h`) and turns on its side in landscape. Give 
 - Levels (`Pairs.LEVELS`, portrait columns × rows): Easy 3 × 4, Medium 4 × 4, Hard 4 × 5, Expert 5 × 6.
   In landscape the grid turns on its side with CSS only (`grid-auto-flow: column`), so cards keep their
   places relative to each other. `Pairs.deal(level, rand)` picks random faces from the 15 pictures
-  (`FACES` in `pairs-app.js`: 24 × 24 SVG, coloured `--m0`–`--m7`).
+  (`pictures.js`).
 - Preferences (⚙ `#p-prefs-modal`): **Difficulty**, **Look first** (No / 3 / 5 seconds: every card shows
   with a countdown and the timer starts when they turn over; `state.phase` `'preview'`).
 - **Peek** shows every card for `PEEK_MS` (1.5 s) and makes the game helped. **Reveal** shows all cards and
@@ -177,6 +204,53 @@ space left over (sized from `--app-h`) and turns on its side in landscape. Give 
 - Pads answer on `pointerdown` (no click delay). **Sound** is off by default, saved under
   `sequence-sound-v1`.
 - Best keys: the number of pads, plus `-steady` with speed-up off (e.g. `6`, `6-steady`).
+
+## What's missing game notes
+
+- Pictures (`pictures.js`) in spots: Easy 4 (2 × 2), Medium 6 (2 × 3), Hard 9 (3 × 3), Expert 12 (3 × 4).
+  Study for as long as you like, tap **Ready**; one goes (its spot shows as a `gap`), and you pick it from
+  `Missing.CHOICE_COUNT` (4) choices: the missing one plus pictures that were **not** shown.
+- **Shuffle** (preference, off by default): the pictures left also move to new spots.
+- Score: streak of right answers (`scoreKeeper`). **Peek** shows the pictures again (help).
+- Best keys: the level, plus `-shuffle` (e.g. `hard-shuffle`).
+
+## Where was it game notes
+
+- Pictures hidden in a grid: Easy 3 in 3 × 3, Medium 5 in 3 × 4, Hard 6 in 4 × 4, Expert 8 in 4 × 5.
+  Study, tap **Ready**; then one picture at a time shows in the play row: tap its spot.
+- A mistake shows the right spot; forgiving mode puts it there and carries on (practice).
+- Score: streak of rounds all right. **Peek** (help). Best keys: the level.
+
+## Grid recall game notes
+
+- Square grid: Easy 3 × 3 to Expert 6 × 6. Starts with `START_COUNT` (3) lit squares, one more each round
+  right, up to `maxCount(level)` (60% of the grid), which wins.
+- **All at once** (default): look until **Ready**, tap them in any order. **In order** (preference):
+  they light one at a time (`IN_ORDER_LIT_MS`, 1 s), tap them in the same order.
+- A mistake shows the answer (`right` / `missed` / `wrong` tiles); forgiving mode plays the same squares
+  again. Score: the most squares got right. **Peek** (help; in order it plays them again).
+- Best keys: the level, plus `-order` (e.g. `hard-order`).
+
+## N-back game notes
+
+- The 3 × 3 grid (no tapping on it) and a **Match** button in the play row (also **Start**).
+  `NBack.create(back)`: `back` warm-up steps, then 20 scored steps with exactly 6 matches.
+- Each step `STEP_MS` (2.5 s), the square lit for `LIT_MS`. The Match button turns green / red on a
+  tap; a missed match is pointed out at the end of its step.
+- Score: percent of the 20 steps answered right (`format: n%`), saved at the end of each round. Forgiving
+  mode doesn't apply. Only the level is saved; a round left mid-way pauses (clock) but isn't saved.
+- Levels / best keys: `1`, `2`, `3` (steps back).
+
+## Number span game notes
+
+- Starts at `START_LENGTH` (3) digits, one more each right answer, up to `MAX_LENGTH` (20), which wins.
+  Typed on an on-screen keypad (a `GameMode.tiles` 3 × 4 board, not square: it fills the height left
+  over); a physical keyboard works too (digits, Backspace, Escape, Enter for Ready). Checked when all
+  digits are in.
+- **Show** (preference): until **Ready** (default) or **Timed** (1 s a digit). **Type it**: forwards or
+  **backwards**. Forgiving mode: a new number of the same length.
+- Score: the longest number got right. **Peek** (help).
+- Best keys: `ready` / `timed`, plus `-backwards` (e.g. `timed-backwards`).
 
 ## Testing
 

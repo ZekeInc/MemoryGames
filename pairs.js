@@ -3,7 +3,9 @@
 (function (root) {
   'use strict';
 
-  const Common = typeof module !== 'undefined' && module.exports ? require('./common.js') : root.Common;
+  const inNode = typeof module !== 'undefined' && module.exports;
+  const Common = inNode ? require('./common.js') : root.Common;
+  const Pictures = inNode ? require('./pictures.js') : root.Pictures;
 
   // Grid per level, as portrait columns × rows (landscape shows it turned).
   const LEVELS = {
@@ -12,7 +14,7 @@
     hard: { cols: 4, rows: 5 },     // 10 pairs
     expert: { cols: 5, rows: 6 },   // 15 pairs
   };
-  const FACE_COUNT = 15;            // card pictures available (see FACES in pairs-app.js)
+  const FACE_COUNT = Pictures.COUNT; // card pictures available (pictures.js)
 
   // A shuffled deal for `level`: one face number (0 to FACE_COUNT - 1) per
   // card, each used exactly twice. Which faces are used is random too.

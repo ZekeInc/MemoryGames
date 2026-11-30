@@ -1,25 +1,28 @@
-// Switches between the games (one tab each) and remembers the last one, and
-// holds the pieces the games share: timers, waits, pop-ups and messages.
-// The games are read from the tab bar, so adding a game needs no change here.
+// Switches between the games and remembers the last one, and holds the
+// pieces the games share: timers, waits, pop-ups, messages, preferences and
+// scores. The games are read from the game picker pop-up (#games-modal), so
+// adding a game needs no change here.
 (function () {
   'use strict';
 
   const KEY = 'game-mode';
-  const tabs = [...document.querySelectorAll('.topbar .tabs [data-mode]')];
-  const MODES = tabs.map((t) => t.dataset.mode);
+  // One button per game in the picker pop-up, in the order they are listed.
+  const gameButtons = [...document.querySelectorAll('#games-modal [data-mode]')];
+  const MODES = gameButtons.map((button) => button.dataset.mode);
+  const pickerName = document.getElementById('game-picker-name');
   const isActive = (mode) => document.body.dataset.mode === mode;
-  // The tab bar has one column per game.
-  document.querySelector('.topbar .tabs').style.setProperty('--tabs', String(MODES.length));
+  const gameName = (mode) => gameButtons.find((b) => b.dataset.mode === mode).querySelector('.game-name').textContent;
 
   function setMode(mode, announce) {
     if (!MODES.includes(mode)) mode = MODES[0];
     document.body.dataset.mode = mode;
-    tabs.forEach((tab) => {
-      const m = tab.dataset.mode;
-      document.getElementById(`${m}-view`).hidden = m !== mode;
-      tab.setAttribute('aria-selected', String(m === mode));
-      tab.tabIndex = m === mode ? 0 : -1;
+    gameButtons.forEach((button) => {
+      const buttonMode = button.dataset.mode;
+      document.getElementById(`${buttonMode}-view`).hidden = buttonMode !== mode;
+      if (buttonMode === mode) button.setAttribute('aria-current', 'true');
+      else button.removeAttribute('aria-current');
     });
+    pickerName.textContent = gameName(mode);
     try { localStorage.setItem(KEY, mode); } catch (e) { /* ignore */ }
     if (announce) window.dispatchEvent(new CustomEvent('modechange', { detail: mode }));
   }
@@ -27,20 +30,6 @@
   let saved = MODES[0];
   try { saved = localStorage.getItem(KEY) || MODES[0]; } catch (e) { /* ignore */ }
   setMode(saved, false);
-
-  tabs.forEach((tab, i) => {
-    tab.addEventListener('click', () => {
-      if (!isActive(tab.dataset.mode)) setMode(tab.dataset.mode, true);
-    });
-    // Arrow keys move between the tabs.
-    tab.addEventListener('keydown', (e) => {
-      const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-      if (!step || tabs.length < 2) return;
-      const next = tabs[(i + step + tabs.length) % tabs.length];
-      setMode(next.dataset.mode, true);
-      next.focus();
-    });
-  });
 
   // Size the app to the height that is actually visible. On phones, 100dvh can
   // disagree with what the browser really shows (sliding address bar, notch,
@@ -212,6 +201,17 @@
     return show;
   }
 
+  // The game picker: the button at the top shows the game being played and
+  // opens a pop-up listing every game.
+  const pickerButton = document.getElementById('game-picker');
+  const showPicker = popup(document.getElementById('games-modal'), pickerButton,
+    { focus: () => gameButtons.find((b) => b.dataset.mode === document.body.dataset.mode).focus() });
+  pickerButton.addEventListener('click', () => showPicker(true));
+  gameButtons.forEach((button) => button.addEventListener('click', () => {
+    showPicker(false);
+    if (!isActive(button.dataset.mode)) setMode(button.dataset.mode, true);
+  }));
+
   function message(el) {
     return (text, cls) => {
       el.textContent = text;
@@ -266,14 +266,134 @@
 
   const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // Runs `fn` the moment `el` is pressed: on pointerdown for touch and mouse
+  // (no wait for the finger to lift, which matters in fast games), and on
+  // click for the keyboard (Enter / Space).
+  function onPress(el, fn) {
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      fn(e);
+    });
+    // A keyboard click has no pointer position (detail 0); a touch or mouse
+    // click was already handled by pointerdown.
+    el.addEventListener('click', (e) => { if (e.detail === 0) fn(e); });
+  }
+
+  // Plays a CSS animation class again (a flash, a shake), even if it is
+  // already on the element.
+  function restartAnimation(el, cls) {
+    el.classList.remove(cls);
+    void el.offsetWidth;   // makes the browser notice the class was removed
+    el.classList.add(cls);
+  }
+
+  // A game's board of square tiles (Grid recall, N-back, What's missing,
+  // Where was it): fills `board` (a .grid-board) with `cols` × `rows`
+  // buttons of class `tile`, calling onTap(index) when one is pressed.
+  // Returns the buttons.
+  function tiles(board, cols, rows, onTap) {
+    board.style.setProperty('--cols', String(cols));
+    board.style.setProperty('--rows', String(rows));
+    const buttons = Array.from({ length: cols * rows }, (_, index) => {
+      const button = document.createElement('button');
+      button.className = 'tile';
+      if (onTap) onPress(button, () => onTap(index));
+      else button.tabIndex = -1;
+      return button;
+    });
+    board.replaceChildren(...buttons);
+    return buttons;
+  }
+
+  // Sets a tile's look: its classes, inner SVG (a picture, or '') and the
+  // name a screen reader says. Skips tiles whose look hasn't changed, so
+  // redrawing a whole board is cheap.
+  const tileLooks = new WeakMap();
+  function drawTile(tile, cls, html = '', label = '') {
+    const look = `${cls}|${label}|${html}`;
+    if (tileLooks.get(tile) === look) return;
+    tileLooks.set(tile, look);
+    tile.className = cls;
+    tile.innerHTML = html;
+    if (label) tile.setAttribute('aria-label', label);
+    else tile.removeAttribute('aria-label');
+  }
+
+  // A game's ⚙ Preferences pop-up (`#<prefix>-prefs`, `-prefs-modal`,
+  // `-prefs-cancel`, `-prefs-apply`). `fill()` sets the menus from the game's
+  // state when it opens; `apply()` reads them and starts a new game. Changes
+  // apply only on "New game"; Cancel, Escape and tapping outside revert.
+  function preferences(prefix, { fill, apply, inProgress }) {
+    const modal = document.getElementById(`${prefix}-prefs-modal`);
+    const button = document.getElementById(`${prefix}-prefs`);
+    const show = popup(modal, button, modal.querySelector('select'), () => show(false));
+    button.addEventListener('click', () => { fill(); show(true); });
+    document.getElementById(`${prefix}-prefs-cancel`).addEventListener('click', () => show(false));
+    document.getElementById(`${prefix}-prefs-apply`).addEventListener('click', () => {
+      if (!confirmLose(inProgress(), 'Start a new game? This one will be lost.')) return;
+      show(false);
+      apply();
+    });
+  }
+
+  // A game's score for best results, for games where you keep going until a
+  // mistake (a streak, the longest sequence). The score is saved once per
+  // game: at the first mistake, or when the game ends without one. After that,
+  // with forgiving mode on, the game goes on as practice.
+  //   const score = GameMode.scoreKeeper('grid', () => scoreKey(), 'Peek used, so no best.');
+  //   score.mistake(5) → { forgiving, text }  (call on every mistake)
+  function scoreKeeper(mode, key, helpNote) {
+    const keeper = {
+      recorded: false,   // score saved (the game is practice from here on)
+      score: 0,          // the score that was saved
+      helped: false,     // help used before the score was saved: can't be a best
+      reset() { Object.assign(keeper, { recorded: false, score: 0, helped: false }); },
+      // Help (e.g. Peek) only matters until the score is saved.
+      help() { if (!keeper.recorded) keeper.helped = true; },
+      // Saves `score` (once). Returns the end of the message (🏆 etc.).
+      record(score) {
+        if (keeper.recorded) return '';
+        keeper.recorded = true;
+        keeper.score = score;
+        // 0 counts as played but is never a best.
+        const result = Scores.record(mode, key(), score, !keeper.helped && score > 0);
+        if (score === 0) return '';   // nothing to celebrate or explain
+        return Scores.verdict(result, keeper.helped, helpNote);
+      },
+      // A mistake: saves `score` if this is the first one, and says what
+      // happens next. `forgiving`: the game goes on (practice); otherwise it is over.
+      mistake(score) {
+        const first = !keeper.recorded;
+        const verdict = keeper.record(score);
+        const forgiving = Forgiving.isOn();
+        let text;
+        if (!forgiving) text = `Game over. Score: ${keeper.score}.${verdict}`;
+        else if (first) text = `Not quite. Score: ${keeper.score}.${verdict}`;
+        else text = 'Not quite.';
+        return { forgiving, text };
+      },
+      // For the game's saved progress.
+      toJSON: () => ({ recorded: keeper.recorded, score: keeper.score, helped: keeper.helped }),
+      load(saved) {
+        Object.assign(keeper, { recorded: !!saved.recorded, score: saved.score || 0, helped: !!saved.helped });
+      },
+    };
+    return keeper;
+  }
+
+  // "Watch…" style message while practising after the score was saved.
+  const practiceNote = (keeper, text) => (keeper.recorded ? `${text} (practice: score stays ${keeper.score})` : text);
+
   // The app's version, shown in the corner of the rules pop-ups: major.minor.
   // Major = one more for each new game; minor = one more for any other
   // release (1.9 is followed by 1.10). Keep CACHE in sw.js the same.
-  const VERSION = '2.0';
+  const VERSION = '7.0';
   document.querySelectorAll('.app-version').forEach((el) => { el.textContent = `v${VERSION}`; });
 
   window.GameMode = {
     MODES, isActive, formatTime, timer, clock, popup, rules, message, buzz, tone, confirmLose,
-    whenShown, reducedMotion, VERSION,
+    whenShown, reducedMotion, onPress, restartAnimation, tiles, drawTile, preferences, scoreKeeper, practiceNote,
+    VERSION,
   };
 })();
