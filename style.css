@@ -439,11 +439,12 @@ button:active { transform: scale(0.96); }
   75% { translate: 3px; }
 }
 
-/* ===================== Pairs ===================== */
+/* ===================== Shared grid board ===================== */
 
-/* --cols × --rows cards (set by pairs-app.js). The board keeps the grid's shape
-   and is as big as the width and the height left over allow. */
-.p-board {
+/* --cols × --rows pieces (set by each game's UI file): Pairs' cards,
+   Sequence's pads. The board keeps the grid's shape and is as big as the width
+   and the height left over allow. */
+.grid-board {
   --cols: 4;
   --rows: 4;
   --gap: clamp(5px, 1.6vw, 9px);
@@ -456,6 +457,23 @@ button:active { transform: scale(0.96); }
   width: min(100%, calc((var(--app-h, 100dvh) - 290px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * var(--cols) / var(--rows)));
   container-type: inline-size;
 }
+
+/* Landscape phones: the grid turns on its side (columns become rows), so it
+   fits the wide, short space. Pieces keep their places relative to each other. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .grid-board {
+    grid-template-columns: repeat(var(--rows), minmax(0, 1fr));
+    grid-template-rows: repeat(var(--cols), minmax(0, 1fr));
+    grid-auto-flow: column;
+    aspect-ratio: var(--rows) / var(--cols);
+    width: calc((var(--app-h, 100dvh) - 66px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * var(--rows) / var(--cols));
+    /* Long, thin grids (Sequence's 8 pads) would otherwise squeeze the status,
+       message and buttons either side. */
+    max-width: 58vw;
+  }
+}
+
+/* ===================== Pairs ===================== */
 
 .card {
   position: relative;
@@ -504,22 +522,61 @@ button:active { transform: scale(0.96); }
 .card.matched { cursor: default; }
 .p-board.solved .card-face { opacity: 1; animation: pop 0.4s ease-out; }
 
-/* Landscape phones: the grid turns on its side (columns become rows), so it
-   fits the wide, short space. Cards keep their places relative to each other. */
-@media (orientation: landscape) and (max-height: 600px) {
-  .p-board {
-    grid-template-columns: repeat(var(--rows), minmax(0, 1fr));
-    grid-template-rows: repeat(var(--cols), minmax(0, 1fr));
-    grid-auto-flow: column;
-    aspect-ratio: var(--rows) / var(--cols);
-    width: calc((var(--app-h, 100dvh) - 66px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * var(--rows) / var(--cols));
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .card-inner { transition: none; }
   .p-board.solved .card-face { animation: none; }
 }
+
+/* ===================== Sequence ===================== */
+
+/* Pads (--c is the pad's colour, --m0 to --m7, set by sequence-app.js). Dim
+   when idle, full colour with a glow when lit by playback or tapped. */
+.s-board { --gap: clamp(8px, 2.4vw, 14px); }
+.pad {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--c) 45%, var(--surface));
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+  transition: background-color 0.08s, box-shadow 0.08s, transform 0.08s;
+  touch-action: none;   /* taps answer at once (pointerdown); no scroll or zoom */
+}
+.pad:active { transform: none; }
+.pad:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pad.lit {
+  background: var(--c);
+  box-shadow: 0 0 0 3px var(--halo), 0 0 22px var(--c);
+  transform: scale(1.03);
+}
+.pad.flash { animation: pad-flash 0.25s ease-out; }
+@keyframes pad-flash {
+  0% { background: var(--c); box-shadow: 0 0 0 3px var(--halo), 0 0 22px var(--c); }
+  100% { background: color-mix(in srgb, var(--c) 45%, var(--surface)); }
+}
+/* While the sequence plays back, the pads don't take taps. */
+.s-board.waiting .pad { cursor: default; }
+@media (hover: hover) { .s-board:not(.waiting) .pad:not(.lit):hover { box-shadow: inset 0 0 0 2px var(--accent); } }
+.s-board.shake { animation: shake 0.25s 2; }
+
+/* Sound button: speaker with waves when on, crossed out when off. */
+#s-sound[aria-pressed="true"] .icon-sound-off,
+#s-sound:not([aria-pressed="true"]) .icon-sound-on { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pad, .pad.lit { transition: none; transform: none; }
+  .pad.flash, .s-board.shake { animation: none; }
+}
+
+/* Action buttons that can't be used right now (e.g. Replay during playback). */
+.actions button:disabled { opacity: 0.4; cursor: default; }
+.actions button:disabled:active { transform: none; }
+
+/* ===================== Forgiving mode toggle ===================== */
+/* Filled heart when on, outline in a muted colour when off. */
+#forgiving-toggle[aria-pressed="true"] svg { fill: currentColor; }
+#forgiving-toggle[aria-pressed="false"] { color: var(--muted); }
 
 /* ===================== Theme toggle ===================== */
 /* Show the icon for the theme you'd switch to. */

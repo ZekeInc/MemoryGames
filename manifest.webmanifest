@@ -1,7 +1,7 @@
 {
   "name": "Memory Games",
   "short_name": "Memory",
-  "description": "Memory Games: memory games with no ads.",
+  "description": "Memory Games: Pairs and Sequence, with no ads.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

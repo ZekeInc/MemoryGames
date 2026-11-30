@@ -3,7 +3,7 @@ Memory games with no ads.
 
 **▶ [Play now](https://zekeinc.github.io/MemoryGames/)**: https://zekeinc.github.io/MemoryGames/
 
-Simple, dependency-free memory games in plain HTML, CSS and JavaScript. Switch between games
+Simple, dependency-free memory games in plain HTML, CSS and JavaScript: **Pairs** and **Sequence**. Switch between games
 with the tabs at the top. A sister app to [Multi Puzzle](https://github.com/ZekeInc/Multi-Puzzle).
 
 Built for phones: it can be installed to your home screen, runs full-screen,
@@ -27,9 +27,22 @@ Every picture is on two cards. Turn two cards at a time to find all the pairs.
 - **Peek** shows every card for a moment; **Reveal** shows them all and ends the game
 - Moves counter and timer (pauses while the app is in the background)
 
+## Sequence
+Watch the pads light up, then tap them back in the same order. Each round adds one more pad.
+
+- 4, 6 or 8 pads
+- Playback speeds up as the sequence grows (or keep it **steady**); each choice has its own best
+- **Replay** plays the sequence again (then the game can't set a best)
+- Each pad has its own tone; sound is off by default (**Sound** button)
+
+## Forgiving mode
+The ♥ button at the top turns forgiving mode on or off for every game (on by default, remembered on the
+device). On: after a mistake you see the right answer and can keep practising, but your score stops at the
+first mistake. Off: a mistake ends the game.
+
 ## Best results
 Tap the 🏆 button to see your best result and number of games played for every setting.
-Games where you used help (Peek or Reveal) don't count. Best results are saved on
+Games where you used help (Peek, Reveal or Replay) don't count. Best results are saved on
 your device and can be reset from the same screen.
 
 ## Also
@@ -40,7 +53,9 @@ your device and can be reset from the same screen.
 - `modes.js`: tabs and shared pieces (timers, waits, pop-ups, messages)
 - `scores.js`: best results and the 🏆 screen
 - `common.js`: shared logic helpers (random numbers, shuffling, sequences)
+- `forgiving.js`: the forgiving mode button
 - `pairs.js` / `pairs-app.js`: Pairs logic / Pairs UI
+- `sequence.js` / `sequence-app.js`: Sequence logic / Sequence UI
 - `index.html`, `style.css`, `theme.js`: page, styles and light/dark theme
 - `manifest.webmanifest`, `sw.js`, `icons/`: home-screen install and offline support
 
