@@ -95,7 +95,30 @@ main {
   gap: 8px;
   align-items: stretch;
 }
-.topbar .tabs { flex: 1; min-width: 0; }
+/* The game picker: shows the game being played, opens the list of games. */
+.game-picker {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 10px 0 14px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+.game-picker span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.game-picker svg {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .icon-btn {
   width: 44px;
   flex: 0 0 auto;
@@ -116,39 +139,14 @@ main {
   stroke-linejoin: round;
 }
 
-/* One column per game (--tabs is set by modes.js / scores.js). */
-.tabs {
-  display: grid;
-  grid-template-columns: repeat(var(--tabs, 4), minmax(0, 1fr));
-  padding: 3px;
-  gap: 3px;
-  border-radius: 12px;
-  background: var(--line);
-}
-.tabs button {
-  min-height: 36px;
-  min-width: 0;
-  padding: 0 2px;
-  border: none;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--muted);
-  font-weight: 600;
-}
-/* Many tabs on narrow phones: smaller labels and icon buttons so they all fit. */
+/* Narrow phones: smaller icon buttons so the game's name has room. */
 @media (max-width: 400px) {
-  .tabs button { font-size: 0.85rem; }
-  .icon-btn { width: 38px; }
+  .icon-btn { width: 40px; }
 }
 @media (max-width: 340px) {
-  .tabs button { font-size: 0.78rem; letter-spacing: -0.01em; }
   .topbar { gap: 6px; }
-  .icon-btn { width: 34px; }
-}
-.tabs button[aria-selected="true"] {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+  .icon-btn { width: 36px; }
+  .game-picker { padding: 0 6px 0 10px; font-size: 0.95rem; }
 }
 
 header {
@@ -282,7 +280,7 @@ button:active { transform: scale(0.96); }
     width: calc(100% - var(--top-w) - 12px);
     gap: 6px;
   }
-  .tabs button { min-height: 30px; font-size: 0.9rem; padding: 0 4px; }
+  .game-picker { min-height: 36px; font-size: 0.95rem; }
   .icon-btn { width: 38px; }
   .top-controls > * { min-height: 36px; padding: 0 6px; font-size: 0.9rem; }
 
@@ -303,11 +301,10 @@ button:active { transform: scale(0.96); }
   .actions button:nth-child(3) { grid-column: 4; }
   .actions button:nth-child(4) { grid-column: 5; }
 }
-/* Small landscape phones (e.g. iPhone SE): give the tabs a bit more of the top line. */
+/* Small landscape phones (e.g. iPhone SE): give the game picker a bit more of the top line. */
 @media (orientation: landscape) and (max-height: 600px) and (max-width: 640px) {
   main { --top-w: 49%; }
-  .tabs { grid-template-columns: repeat(var(--tabs, 4), auto); }
-  .tabs button { font-size: 0.75rem; letter-spacing: -0.01em; }
+  .game-picker { font-size: 0.85rem; padding: 0 6px 0 10px; }
   .topbar { gap: 4px; }
   .icon-btn { width: 32px; }
 }
@@ -384,17 +381,39 @@ button:active { transform: scale(0.96); }
 .opt-group select.wide { grid-column: 1 / -1; }
 .prefs .note { min-height: 1.45em; margin: 10px 0 0; font-size: 0.85rem; color: var(--muted); }
 
-/* Best results */
-.scores-tabs { margin: 4px 0 10px; }
-.rules .scores-tabs button {
-  width: auto;
-  min-height: 36px;
+/* Game picker pop-up: one row per game (icon, name, what it is). */
+.game-list { display: grid; gap: 6px; margin-top: 10px; }
+.rules .game-list button {
   margin: 0;
-  border: none;
-  background: transparent;
-  color: var(--muted);
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  column-gap: 12px;
+  align-items: center;
+  text-align: left;
+  padding: 8px 12px;
+  min-height: 52px;
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--line);
+  font-weight: 400;
 }
-.rules .scores-tabs button[aria-selected="true"] { background: var(--surface); color: var(--text); }
+.rules .game-list button[aria-current="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.game-list svg {
+  grid-row: 1 / 3;
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.game-list svg [fill="currentColor"] { fill: var(--accent); }
+.game-name { font-weight: 600; line-height: 1.2; }
+.game-about { color: var(--muted); font-size: 0.85rem; line-height: 1.2; }
+
+/* Best results */
+.scores-game { width: 100%; min-height: 44px; margin: 4px 0 10px; padding: 0 8px; }
 #scores-body { min-height: 9.5em; }
 .scores table {
   width: 100%;
@@ -421,7 +440,10 @@ button:active { transform: scale(0.96); }
   .prefs .note { margin-top: 6px; }
   .rules.scores { width: min(100%, 560px); padding: 12px 16px; }
   .scores h2 { margin-bottom: 4px; }
-  .scores-tabs { margin-bottom: 4px; }
+  .scores-game { min-height: 40px; margin-bottom: 4px; }
+  .rules.games { width: min(100%, 600px); padding: 12px 16px; }
+  .game-list { grid-template-columns: 1fr 1fr; margin-top: 6px; }
+  .rules .game-list button { min-height: 46px; padding: 4px 10px; }
   #scores-body { min-height: 0; }
   .scores th, .scores td { padding: 4px; }
   .scores .note { margin: 6px 0 0; }
@@ -454,7 +476,9 @@ button:active { transform: scale(0.96); }
   gap: var(--gap);
   aspect-ratio: var(--cols) / var(--rows);
   width: min(100%, calc((100vh - 290px) * var(--cols) / var(--rows)));
-  width: min(100%, calc((var(--app-h, 100dvh) - 290px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * var(--cols) / var(--rows)));
+  /* --board-reserve: the height of everything else in the view (more in games
+     with a .play-row). */
+  width: min(100%, calc((var(--app-h, 100dvh) - var(--board-reserve, 290px) - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * var(--cols) / var(--rows)));
   container-type: inline-size;
 }
 
@@ -466,12 +490,132 @@ button:active { transform: scale(0.96); }
     grid-template-rows: repeat(var(--cols), minmax(0, 1fr));
     grid-auto-flow: column;
     aspect-ratio: var(--rows) / var(--cols);
-    width: calc((var(--app-h, 100dvh) - 66px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * var(--rows) / var(--cols));
+    width: calc((var(--app-h, 100dvh) - var(--board-reserve-landscape, 66px) - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * var(--rows) / var(--cols));
     /* Long, thin grids (Sequence's 8 pads) would otherwise squeeze the status,
        message and buttons either side. */
     max-width: 58vw;
   }
 }
+
+/* ===================== Shared tiles and play row ===================== */
+/* Square tiles (GameMode.tiles) for Grid recall, N-back, What's missing and
+   Where was it: plain when idle, coloured when lit, a picture when one shows. */
+.tile {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 10px;
+  background: var(--card-back);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--card-dot) 70%, transparent);
+  transition: background-color 0.12s, box-shadow 0.12s;
+}
+.tile:active { transform: none; }
+.tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tile svg { width: 62%; height: 62%; fill: var(--c); }
+.tile.lit { background: var(--m3); box-shadow: 0 0 0 2px var(--halo), 0 0 16px var(--m3); }
+.tile.picture { background: var(--card-face); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12); }
+/* A spot whose picture has gone (What's missing). */
+.tile.gap { background: transparent; box-shadow: inset 0 0 0 2px var(--line); }
+/* Answer marks: right (sage), wrong (the error colour), and right answers
+   the player missed (an outline in the lit colour). */
+.tile.right { box-shadow: 0 0 0 3px var(--m2); }
+.tile.right:not(.picture) { background: var(--m2); }
+.tile.wrong { box-shadow: 0 0 0 3px var(--error); }
+.tile.wrong:not(.picture) { background: var(--error-bg); }
+.tile.missed { box-shadow: inset 0 0 0 3px var(--m3); }
+.tile.flash { animation: tile-flash 0.25s ease-out; }
+@keyframes tile-flash { 0% { background: var(--m3); } }
+.grid-board.shake, .choices.shake, .number-display.shake { animation: shake 0.25s 2; }
+/* While the game isn't waiting for an answer, the tiles don't take taps. */
+.grid-board.waiting .tile { cursor: default; }
+@media (hover: hover) { .grid-board:not(.waiting) .tile:not(.lit):hover { box-shadow: inset 0 0 0 2px var(--accent); } }
+
+/* Views with a play row (Ready button, choices, Match) give the board
+   less height: the row is always there, so the board never jumps. */
+.view.with-play-row { --board-reserve: 356px; }
+.play-row {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ready-btn {
+  width: min(100%, 320px);
+  min-height: 48px;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+.ready-btn.right { background: var(--m2); border-color: var(--m2); }
+.ready-btn.wrong { background: var(--error); border-color: var(--error); }
+/* Choices (What's missing) or the picture asked about (Where was it). */
+.choices { display: flex; gap: 10px; justify-content: center; }
+.choices .tile { width: 52px; height: 52px; flex: 0 0 auto; }
+
+@media (max-height: 640px) {
+  .view.with-play-row { --board-reserve: 330px; }
+  .play-row { min-height: 50px; }
+  .choices .tile { width: 46px; height: 46px; }
+  .ready-btn { min-height: 44px; }
+}
+
+/* Landscape phones: the play row sits bottom right, above nothing (these
+   games have at most two actions, both on the left); the message top right. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .with-play-row .message { grid-row: 2 / 4; align-self: start; padding-top: 6px; }
+  .play-row { grid-row: 3; grid-column: 4 / 6; align-self: end; min-height: 0; }
+  /* Four choices as a 2 × 2 block, which fits the narrow side column. */
+  .choices { display: grid; grid-template-columns: repeat(2, auto); gap: 8px; }
+  .choices .tile { width: 48px; height: 48px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile { transition: none; }
+  .tile.flash, .grid-board.shake, .choices.shake, .number-display.shake { animation: none; }
+}
+
+/* ===================== Number span ===================== */
+/* The number (or what's been typed) above the keypad. The keypad fills the
+   height left over, so it isn't square like the other boards. */
+.numbers-view .board-wrap { flex-direction: column; gap: 10px; }
+.number-display {
+  min-height: 56px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: min(2.4rem, calc(88vw / var(--digits, 3) / 0.75));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.number-display .slot { color: var(--muted); }
+.number-display.right { color: var(--m2); }
+.number-display.wrong { color: var(--error); }
+.n-keypad {
+  flex: 1 1 auto;
+  aspect-ratio: auto;
+  width: min(100%, 340px);
+  max-height: 380px;
+  --gap: 8px;
+}
+.n-keypad .tile { font-size: 1.5rem; font-weight: 600; color: var(--text); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.n-keypad.waiting .tile { opacity: 0.45; }
+@media (orientation: landscape) and (max-height: 600px) {
+  .number-display { font-size: min(2rem, calc(40vw / var(--digits, 3) / 0.75)); min-height: 44px; }
+  .n-keypad { width: min(42vw, 340px); aspect-ratio: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); grid-auto-flow: row; }
+}
+
+/* ===================== N-back ===================== */
+.k-board { --gap: clamp(8px, 2.4vw, 14px); }
 
 /* ===================== Pairs ===================== */
 

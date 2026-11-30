@@ -13,7 +13,7 @@
       document.getElementById('theme-color').content = t === 'dark' ? '#12151c' : '#f6f7f9';
     })();
   </script>
-  <meta name="description" content="Memory Games: Pairs and Sequence, with no ads.">
+  <meta name="description" content="Memory Games: seven memory games with no ads.">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -22,16 +22,16 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
   <main>
     <div class="topbar">
-    <!-- One tab per game; modes.js reads the games from here. -->
-    <nav class="tabs" role="tablist" aria-label="Game">
-      <button role="tab" id="tab-pairs" data-mode="pairs" aria-controls="pairs-view">Pairs</button>
-      <button role="tab" id="tab-sequence" data-mode="sequence" aria-controls="sequence-view">Sequence</button>
-    </nav>
+    <!-- Shows the game being played; opens the list of games (#games-modal). -->
+    <button id="game-picker" class="game-picker" aria-haspopup="dialog" aria-expanded="false" aria-controls="games-modal">
+      <span id="game-picker-name">Pairs</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
     <button id="scores-open" class="icon-btn" aria-label="Best results" aria-expanded="false" aria-controls="scores-modal">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/></svg>
     </button>
@@ -46,7 +46,7 @@
     </div>
 
     <!-- ===================== Pairs ===================== -->
-    <section class="view" id="pairs-view" role="tabpanel" aria-labelledby="tab-pairs" hidden>
+    <section class="view" id="pairs-view" hidden>
       <header>
         <h1>Pairs</h1>
         <div class="status">
@@ -126,7 +126,7 @@
     </section>
 
     <!-- ===================== Sequence ===================== -->
-    <section class="view" id="sequence-view" role="tabpanel" aria-labelledby="tab-sequence" hidden>
+    <section class="view" id="sequence-view" hidden>
       <header>
         <h1>Sequence</h1>
         <div class="status">
@@ -206,15 +206,449 @@
         </button>
       </div>
     </section>
+
+    <!-- ===================== What's missing ===================== -->
+    <section class="view with-play-row" id="missing-view" hidden>
+      <header>
+        <h1>What's missing</h1>
+        <div class="status">
+          <span id="m-streak">Streak: 0</span>
+          <span id="m-best">Best: –</span>
+        </div>
+      </header>
+
+      <div class="top-controls">
+        <button id="m-prefs" aria-expanded="false" aria-controls="m-prefs-modal">⚙ Preferences</button>
+        <button id="m-new">New</button>
+      </div>
+
+      <div class="modal" id="m-prefs-modal" hidden>
+        <div class="rules prefs" role="dialog" aria-modal="true" aria-labelledby="m-prefs-title">
+          <h2 id="m-prefs-title">Preferences</h2>
+          <div class="prefs-groups">
+            <div class="opt-group" role="group" aria-labelledby="m-level-label">
+              <span class="opt-label" id="m-level-label">Difficulty</span>
+              <select id="m-level" class="wide" aria-label="Number of pictures">
+                <option value="easy" selected>Easy (4 pictures)</option>
+                <option value="medium">Medium (6 pictures)</option>
+                <option value="hard">Hard (9 pictures)</option>
+                <option value="expert">Expert (12 pictures)</option>
+              </select>
+            </div>
+            <div class="opt-group" role="group" aria-labelledby="m-shuffle-label">
+              <span class="opt-label" id="m-shuffle-label">Shuffle</span>
+              <select id="m-shuffle" class="wide" aria-label="Move the pictures after one goes">
+                <option value="no" selected>No</option>
+                <option value="yes">Move the others</option>
+              </select>
+            </div>
+          </div>
+          <div class="modal-buttons">
+            <button id="m-prefs-cancel" class="secondary neutral">Cancel</button>
+            <button id="m-prefs-apply">New game</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal" id="m-rules-text" hidden>
+        <div class="rules" role="dialog" aria-modal="true" aria-labelledby="m-rules-title">
+          <h2 id="m-rules-title">How to play</h2><span class="app-version"></span>
+          <p>Look at the pictures for as long as you like, then tap <b>Ready</b>. One picture
+          disappears: tap it in the row of choices.</p>
+          <p>Each right answer adds one to your <b>streak</b>, your score.</p>
+          <p>With <b>forgiving mode</b> on (the ♥ button at the top), a mistake shows you the right answer
+          and you keep playing for practice. Your score stops at the first mistake. With it off, a mistake
+          ends the game.</p>
+          <p><b>Peek</b> shows the pictures again, but then the game can't set a best.</p>
+          <p>Tap <b>⚙ Preferences</b> to choose how many pictures, and whether the others
+          <b>shuffle</b> to new spots when one goes. Each choice keeps its own best.</p>
+          <button id="m-rules-close">Got it</button>
+        </div>
+      </div>
+
+      <div class="board-wrap">
+        <div id="m-board" class="grid-board m-board" role="group" aria-label="Pictures"></div>
+      </div>
+
+      <p id="m-message" class="message" role="status"></p>
+
+      <!-- Always takes its space (so the board never jumps); holds the button or choices of the moment. -->
+      <div class="play-row">
+        <button id="m-ready" class="ready-btn" hidden>Ready</button>
+        <div id="m-choices" class="choices" role="group" aria-label="Which one is missing?" hidden></div>
+      </div>
+
+      <div class="actions">
+        <button id="m-peek" aria-label="Peek">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>Peek</span>
+        </button>
+        <button id="m-rules" aria-label="Rules" aria-expanded="false" aria-controls="m-rules-text">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17.5v.01"/></svg>
+          <span>Rules</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================== Where was it ===================== -->
+    <section class="view with-play-row" id="where-view" hidden>
+      <header>
+        <h1>Where was it</h1>
+        <div class="status">
+          <span id="w-streak">Streak: 0</span>
+          <span id="w-best">Best: –</span>
+        </div>
+      </header>
+
+      <div class="top-controls">
+        <button id="w-prefs" aria-expanded="false" aria-controls="w-prefs-modal">⚙ Preferences</button>
+        <button id="w-new">New</button>
+      </div>
+
+      <div class="modal" id="w-prefs-modal" hidden>
+        <div class="rules prefs" role="dialog" aria-modal="true" aria-labelledby="w-prefs-title">
+          <h2 id="w-prefs-title">Preferences</h2>
+          <div class="prefs-groups">
+            <div class="opt-group" role="group" aria-labelledby="w-level-label">
+              <span class="opt-label" id="w-level-label">Difficulty</span>
+              <select id="w-level" class="wide" aria-label="Number of pictures">
+                <option value="easy" selected>Easy (3 pictures)</option>
+                <option value="medium">Medium (5 pictures)</option>
+                <option value="hard">Hard (6 pictures)</option>
+                <option value="expert">Expert (8 pictures)</option>
+              </select>
+            </div>
+          </div>
+          <div class="modal-buttons">
+            <button id="w-prefs-cancel" class="secondary neutral">Cancel</button>
+            <button id="w-prefs-apply">New game</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal" id="w-rules-text" hidden>
+        <div class="rules" role="dialog" aria-modal="true" aria-labelledby="w-rules-title">
+          <h2 id="w-rules-title">How to play</h2><span class="app-version"></span>
+          <p>Look at where the pictures are for as long as you like, then tap <b>Ready</b>. They
+          hide, and you're shown one picture at a time: tap the spot where it was.</p>
+          <p>Each round you get all right adds one to your <b>streak</b>, your score.</p>
+          <p>With <b>forgiving mode</b> on (the ♥ button at the top), a mistake shows you the right answer
+          and you keep playing for practice. Your score stops at the first mistake. With it off, a mistake
+          ends the game.</p>
+          <p><b>Peek</b> shows the pictures again, but then the game can't set a best.</p>
+          <p>Tap <b>⚙ Preferences</b> to choose how many pictures. Each choice keeps its own best.</p>
+          <button id="w-rules-close">Got it</button>
+        </div>
+      </div>
+
+      <div class="board-wrap">
+        <div id="w-board" class="grid-board w-board" role="group" aria-label="Spots"></div>
+      </div>
+
+      <p id="w-message" class="message" role="status"></p>
+
+      <!-- Always takes its space (so the board never jumps); holds the button or choices of the moment. -->
+      <div class="play-row">
+        <button id="w-ready" class="ready-btn" hidden>Ready</button>
+        <div id="w-choices" class="choices" aria-hidden="true" hidden></div>
+      </div>
+
+      <div class="actions">
+        <button id="w-peek" aria-label="Peek">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>Peek</span>
+        </button>
+        <button id="w-rules" aria-label="Rules" aria-expanded="false" aria-controls="w-rules-text">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17.5v.01"/></svg>
+          <span>Rules</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================== Grid recall ===================== -->
+    <section class="view with-play-row" id="grid-view" hidden>
+      <header>
+        <h1>Grid recall</h1>
+        <div class="status">
+          <span id="g-count">Squares: 3</span>
+          <span id="g-best">Best: –</span>
+        </div>
+      </header>
+
+      <div class="top-controls">
+        <button id="g-prefs" aria-expanded="false" aria-controls="g-prefs-modal">⚙ Preferences</button>
+        <button id="g-new">New</button>
+      </div>
+
+      <div class="modal" id="g-prefs-modal" hidden>
+        <div class="rules prefs" role="dialog" aria-modal="true" aria-labelledby="g-prefs-title">
+          <h2 id="g-prefs-title">Preferences</h2>
+          <div class="prefs-groups">
+            <div class="opt-group" role="group" aria-labelledby="g-level-label">
+              <span class="opt-label" id="g-level-label">Grid</span>
+              <select id="g-level" class="wide" aria-label="Grid size">
+                <option value="easy" selected>3 × 3</option>
+                <option value="medium">4 × 4</option>
+                <option value="hard">5 × 5</option>
+                <option value="expert">6 × 6</option>
+              </select>
+            </div>
+            <div class="opt-group" role="group" aria-labelledby="g-order-label">
+              <span class="opt-label" id="g-order-label">Squares light</span>
+              <select id="g-order" class="wide" aria-label="How the squares light up">
+                <option value="all" selected>All at once</option>
+                <option value="order">One at a time, in order</option>
+              </select>
+            </div>
+          </div>
+          <div class="modal-buttons">
+            <button id="g-prefs-cancel" class="secondary neutral">Cancel</button>
+            <button id="g-prefs-apply">New game</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal" id="g-rules-text" hidden>
+        <div class="rules" role="dialog" aria-modal="true" aria-labelledby="g-rules-title">
+          <h2 id="g-rules-title">How to play</h2><span class="app-version"></span>
+          <p>Some squares light up. Remember them, then tap the same squares. Each round you get
+          right lights up one more square. Your <b>score</b> is the most squares you got right.</p>
+          <p><b>All at once</b>: look for as long as you like, then tap <b>Ready</b> and tap the squares
+          in any order. <b>In order</b>: they light one at a time; tap them in the same order.</p>
+          <p>With <b>forgiving mode</b> on (the ♥ button at the top), a mistake shows you the right answer
+          and you keep playing for practice. Your score stops at the first mistake. With it off, a mistake
+          ends the game.</p>
+          <p><b>Peek</b> shows the squares again, but then the game can't set a best.</p>
+          <p>Tap <b>⚙ Preferences</b> for the grid size and how the squares light. Each choice keeps its
+          own best.</p>
+          <button id="g-rules-close">Got it</button>
+        </div>
+      </div>
+
+      <div class="board-wrap">
+        <div id="g-board" class="grid-board g-board" role="group" aria-label="Squares"></div>
+      </div>
+
+      <p id="g-message" class="message" role="status"></p>
+
+      <!-- Always takes its space (so the board never jumps); holds the button or choices of the moment. -->
+      <div class="play-row">
+        <button id="g-ready" class="ready-btn" hidden>Ready</button>
+      </div>
+
+      <div class="actions">
+        <button id="g-peek" aria-label="Peek">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>Peek</span>
+        </button>
+        <button id="g-rules" aria-label="Rules" aria-expanded="false" aria-controls="g-rules-text">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17.5v.01"/></svg>
+          <span>Rules</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================== N-back ===================== -->
+    <section class="view with-play-row" id="nback-view" hidden>
+      <header>
+        <h1>N-back</h1>
+        <div class="status">
+          <span id="k-step">Step: 0 of 20</span>
+          <span id="k-best">Best: –</span>
+        </div>
+      </header>
+
+      <div class="top-controls">
+        <button id="k-prefs" aria-expanded="false" aria-controls="k-prefs-modal">⚙ Preferences</button>
+        <button id="k-new">New</button>
+      </div>
+
+      <div class="modal" id="k-prefs-modal" hidden>
+        <div class="rules prefs" role="dialog" aria-modal="true" aria-labelledby="k-prefs-title">
+          <h2 id="k-prefs-title">Preferences</h2>
+          <div class="prefs-groups">
+            <div class="opt-group" role="group" aria-labelledby="k-level-label">
+              <span class="opt-label" id="k-level-label">Level</span>
+              <select id="k-level" class="wide" aria-label="How many steps back">
+                <option value="1" selected>1-back</option>
+                <option value="2">2-back</option>
+                <option value="3">3-back</option>
+              </select>
+            </div>
+          </div>
+          <div class="modal-buttons">
+            <button id="k-prefs-cancel" class="secondary neutral">Cancel</button>
+            <button id="k-prefs-apply">New game</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal" id="k-rules-text" hidden>
+        <div class="rules" role="dialog" aria-modal="true" aria-labelledby="k-rules-title">
+          <h2 id="k-rules-title">How to play</h2><span class="app-version"></span>
+          <p>Tap <b>Start</b>. Squares light up one at a time. Tap <b>Match</b> when the square is the
+          <b>same one</b> that lit up N steps back (1-back: the one just before; 2-back: the one before
+          that).</p>
+          <p>A round is 20 steps. Your <b>score</b> is the percentage you got right: tapping Match on a
+          match, and not tapping it on the others.</p>
+          <p>Forgiving mode doesn't change N-back: every round is played to the end.</p>
+          <p>Tap <b>⚙ Preferences</b> to choose 1-back, 2-back or 3-back. Each keeps its own best.</p>
+          <button id="k-rules-close">Got it</button>
+        </div>
+      </div>
+
+      <div class="board-wrap">
+        <div id="k-board" class="grid-board k-board" aria-hidden="true"></div>
+      </div>
+
+      <p id="k-message" class="message" role="status"></p>
+
+      <!-- Always takes its space (so the board never jumps); holds the button or choices of the moment. -->
+      <div class="play-row">
+        <button id="k-match" class="ready-btn">Start</button>
+      </div>
+
+      <div class="actions">
+        <button id="k-rules" aria-label="Rules" aria-expanded="false" aria-controls="k-rules-text">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17.5v.01"/></svg>
+          <span>Rules</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================== Number span ===================== -->
+    <section class="view with-play-row numbers-view" id="numbers-view" hidden>
+      <header>
+        <h1>Number span</h1>
+        <div class="status">
+          <span id="n-digits">Digits: 3</span>
+          <span id="n-best">Best: –</span>
+        </div>
+      </header>
+
+      <div class="top-controls">
+        <button id="n-prefs" aria-expanded="false" aria-controls="n-prefs-modal">⚙ Preferences</button>
+        <button id="n-new">New</button>
+      </div>
+
+      <div class="modal" id="n-prefs-modal" hidden>
+        <div class="rules prefs" role="dialog" aria-modal="true" aria-labelledby="n-prefs-title">
+          <h2 id="n-prefs-title">Preferences</h2>
+          <div class="prefs-groups">
+            <div class="opt-group" role="group" aria-labelledby="n-show-label">
+              <span class="opt-label" id="n-show-label">Show the number</span>
+              <select id="n-show" class="wide" aria-label="How long the number shows">
+                <option value="ready" selected>Until I tap Ready</option>
+                <option value="timed">Timed (1 second a digit)</option>
+              </select>
+            </div>
+            <div class="opt-group" role="group" aria-labelledby="n-direction-label">
+              <span class="opt-label" id="n-direction-label">Type it</span>
+              <select id="n-direction" class="wide" aria-label="Which way to type it back">
+                <option value="forwards" selected>Forwards</option>
+                <option value="backwards">Backwards</option>
+              </select>
+            </div>
+          </div>
+          <div class="modal-buttons">
+            <button id="n-prefs-cancel" class="secondary neutral">Cancel</button>
+            <button id="n-prefs-apply">New game</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal" id="n-rules-text" hidden>
+        <div class="rules" role="dialog" aria-modal="true" aria-labelledby="n-rules-title">
+          <h2 id="n-rules-title">How to play</h2><span class="app-version"></span>
+          <p>A number shows. Remember it, then type it back with the keypad. Each round you get right
+          adds a digit. Your <b>score</b> is the longest number you got right.</p>
+          <p><b>Backwards</b> (in ⚙ Preferences): type the number back from its last digit to its first.
+          <b>Timed</b>: the number shows for 1 second a digit instead of until you tap Ready.</p>
+          <p>With <b>forgiving mode</b> on (the ♥ button at the top), a mistake shows you the right answer
+          and you keep playing for practice. Your score stops at the first mistake. With it off, a mistake
+          ends the game.</p>
+          <p><b>Peek</b> shows the number again, but then the game can't set a best.</p>
+          <p>Each choice in ⚙ Preferences keeps its own best.</p>
+          <button id="n-rules-close">Got it</button>
+        </div>
+      </div>
+
+      <div class="board-wrap">
+        <div id="n-display" class="number-display" aria-live="polite"></div>
+        <div id="n-keypad" class="grid-board n-keypad" role="group" aria-label="Keypad"></div>
+      </div>
+
+      <p id="n-message" class="message" role="status"></p>
+
+      <!-- Always takes its space (so the board never jumps); holds the button or choices of the moment. -->
+      <div class="play-row">
+        <button id="n-ready" class="ready-btn" hidden>Ready</button>
+      </div>
+
+      <div class="actions">
+        <button id="n-peek" aria-label="Peek">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>Peek</span>
+        </button>
+        <button id="n-rules" aria-label="Rules" aria-expanded="false" aria-controls="n-rules-text">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17.5v.01"/></svg>
+          <span>Rules</span>
+        </button>
+      </div>
+    </section>
   </main>
+
+  <!-- The games, in order. modes.js reads them from here. -->
+  <div class="modal" id="games-modal" hidden>
+    <div class="rules games" role="dialog" aria-modal="true" aria-labelledby="games-title">
+      <h2 id="games-title">Games</h2>
+      <div class="game-list">
+        <button data-mode="pairs">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="11" rx="1.5"/><rect x="13" y="9" width="8" height="11" rx="1.5"/></svg>
+          <span class="game-name">Pairs</span>
+          <span class="game-about">Find the matching cards</span>
+        </button>
+        <button data-mode="sequence">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2" fill="currentColor"/></svg>
+          <span class="game-name">Sequence</span>
+          <span class="game-about">Repeat the pads in order</span>
+        </button>
+        <button data-mode="missing">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="M15.5 15.5a1.8 1.8 0 1 1 2.5 1.6c-.4.2-.7.6-.7 1.1v.3M17.3 20.6v.01"/></svg>
+          <span class="game-name">What's missing</span>
+          <span class="game-about">Spot the picture that went</span>
+        </button>
+        <button data-mode="where">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg>
+          <span class="game-name">Where was it</span>
+          <span class="game-about">Put the pictures back</span>
+        </button>
+        <button data-mode="grid">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="9.5" y="3" width="5" height="5" rx="1" fill="currentColor"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="9.5" width="5" height="5" rx="1" fill="currentColor"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><rect x="16" y="9.5" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><rect x="9.5" y="16" width="5" height="5" rx="1"/><rect x="16" y="16" width="5" height="5" rx="1" fill="currentColor"/></svg>
+          <span class="game-name">Grid recall</span>
+          <span class="game-about">Tap the squares that lit</span>
+        </button>
+        <button data-mode="nback">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+          <span class="game-name">N-back</span>
+          <span class="game-about">Match the square N steps back</span>
+        </button>
+        <button data-mode="numbers">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg>
+          <span class="game-name">Number span</span>
+          <span class="game-about">Type the number back</span>
+        </button>
+      </div>
+    </div>
+  </div>
 
   <div class="modal" id="scores-modal" hidden>
     <div class="rules scores" role="dialog" aria-modal="true" aria-labelledby="scores-title">
       <h2 id="scores-title">Best results</h2>
-      <!-- One button per registered game, filled in by scores.js. -->
-      <div class="tabs scores-tabs" id="scores-tabs" role="tablist" aria-label="Game"></div>
+      <!-- One entry per registered game, filled in by scores.js. -->
+      <select id="scores-game" class="scores-game" aria-label="Game"></select>
       <div id="scores-body" role="tabpanel"></div>
-      <p class="note">Games where you used help (like Peek or Replay) don't count toward best results.</p>
+      <p class="note">Games where you used help (like Peek or Replay) don't count toward best results. With forgiving mode, the score is saved at the first mistake.</p>
       <div class="modal-buttons">
         <button id="scores-reset" class="secondary">Reset</button>
         <button id="scores-close">Close</button>
@@ -223,14 +657,25 @@
   </div>
 
   <script src="theme.js?v=1"></script>
-  <script src="modes.js?v=2"></script>
+  <script src="modes.js?v=3"></script>
   <script src="forgiving.js?v=1"></script>
-  <script src="scores.js?v=1"></script>
+  <script src="scores.js?v=2"></script>
   <script src="common.js?v=1"></script>
-  <script src="pairs.js?v=1"></script>
-  <script src="pairs-app.js?v=1"></script>
+  <script src="pictures.js?v=1"></script>
+  <script src="pairs.js?v=2"></script>
+  <script src="pairs-app.js?v=2"></script>
   <script src="sequence.js?v=1"></script>
   <script src="sequence-app.js?v=1"></script>
+  <script src="missing.js?v=1"></script>
+  <script src="missing-app.js?v=1"></script>
+  <script src="where.js?v=1"></script>
+  <script src="where-app.js?v=1"></script>
+  <script src="grid.js?v=1"></script>
+  <script src="grid-app.js?v=1"></script>
+  <script src="nback.js?v=1"></script>
+  <script src="nback-app.js?v=1"></script>
+  <script src="numbers.js?v=1"></script>
+  <script src="numbers-app.js?v=1"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));

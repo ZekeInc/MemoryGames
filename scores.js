@@ -9,7 +9,7 @@
   const KEY = 'best-v1';
   const formatTime = GameMode.formatTime;
 
-  // Registered games, in the order of the tab bar.
+  // Registered games, in the order of the game picker.
   //   title:   name on the 🏆 pop-up's buttons
   //   kind:    'time' (default, lower is better) or 'score' (higher is better)
   //   column:  heading of the best column (default 'Best time' / 'Best')
@@ -89,46 +89,23 @@
   const modal = document.getElementById('scores-modal');
   const body = document.getElementById('scores-body');
   const openBtn = document.getElementById('scores-open');
-  const tabsEl = document.getElementById('scores-tabs');
+  const gameMenu = document.getElementById('scores-game');
 
-  // One game at a time; the buttons at the top (one per game) pick which.
-  let gameTabs = [];
+  // One game at a time, picked with the menu at the top (one entry per game).
   let shownGame = null;
 
-  function buildTabs() {
+  function buildMenu() {
     const games = ordered();
-    if (gameTabs.length === games.length) return;
-    gameTabs = games.map((game, i) => {
-      const tab = document.createElement('button');
-      tab.setAttribute('role', 'tab');
-      tab.setAttribute('aria-controls', 'scores-body');
-      tab.dataset.game = game;
-      tab.textContent = CATEGORIES[game].title;
-      tab.addEventListener('click', () => { shownGame = game; renderTable(); });
-      // Arrow keys move between the game buttons, like the main tab bar.
-      tab.addEventListener('keydown', (e) => {
-        const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-        if (!step) return;
-        const next = gameTabs[(i + step + gameTabs.length) % gameTabs.length];
-        shownGame = next.dataset.game;
-        renderTable();
-        next.focus();
-      });
-      return tab;
-    });
-    tabsEl.replaceChildren(...gameTabs);
-    tabsEl.style.setProperty('--tabs', String(games.length));
+    if (gameMenu.options.length === games.length) return;
+    gameMenu.replaceChildren(...games.map((game) => new Option(CATEGORIES[game].title, game)));
     // With only one game there is nothing to pick.
-    tabsEl.hidden = games.length < 2;
+    gameMenu.hidden = games.length < 2;
   }
+  gameMenu.addEventListener('change', () => { shownGame = gameMenu.value; renderTable(); });
 
   function renderTable() {
     const game = shownGame, cat = CATEGORIES[game];
-    gameTabs.forEach((tab) => {
-      const on = tab.dataset.game === game;
-      tab.setAttribute('aria-selected', String(on));
-      tab.tabIndex = on ? 0 : -1;
-    });
+    gameMenu.value = game;
     body.setAttribute('aria-label', `${cat.title} best results`);
     const table = document.createElement('table');
     const head = document.createElement('thead');
@@ -167,17 +144,14 @@
     }
   }
 
-  // Focus goes to the game being shown (or the dialog with one game), which
-  // keeps the pop-up scrolled to the top.
+  // Focus goes to the dialog itself, which keeps the pop-up scrolled to the
+  // top (focusing the menu would open the phone's keyboard-like picker).
   const dialog = modal.querySelector('.rules');
   dialog.tabIndex = -1;
-  const focusShown = {
-    focus: () => (gameTabs.length > 1 ? gameTabs.find((t) => t.dataset.game === shownGame) : dialog).focus(),
-  };
-  const show = GameMode.popup(modal, openBtn, focusShown);
+  const show = GameMode.popup(modal, openBtn, dialog);
 
   openBtn.addEventListener('click', () => {
-    buildTabs();
+    buildMenu();
     // Open on the game being played.
     const mode = document.body.dataset.mode;
     shownGame = CATEGORIES[mode] ? mode : shownGame || ordered()[0];
