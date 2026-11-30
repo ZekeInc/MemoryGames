@@ -1,7 +1,9 @@
 // Service worker: caches the app so it works offline once installed.
 // CACHE names the app's version (see VERSION in modes.js and "Versions" in
 // CLAUDE.md): change both together for every release, so phones pick it up.
-const CACHE = 'memory-games-v7.1';
+// Every cache this app makes starts with CACHE_PREFIX (see 'activate').
+const CACHE_PREFIX = 'memory-games-';
+const CACHE = `${CACHE_PREFIX}v7.2`;
 const FILES = [
   './',
   'index.html',
@@ -41,8 +43,11 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
+    // Only this app's old caches: other apps on the same site (zekeinc.github.io,
+    // e.g. Multi Puzzle) share the browser's cache storage, so deleting every
+    // other cache would wipe their offline copies.
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();
