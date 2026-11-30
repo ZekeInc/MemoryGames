@@ -2,6 +2,7 @@
   "name": "Memory Games",
   "short_name": "Memory",
   "description": "Memory Games: seven memory games with no ads.",
+  "id": "/MemoryGames/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
