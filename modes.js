@@ -388,7 +388,7 @@
   // The app's version, shown in the corner of the rules pop-ups: major.minor.
   // Major = one more for each new game; minor = one more for any other
   // release (1.9 is followed by 1.10). Keep CACHE in sw.js the same.
-  const VERSION = '7.0';
+  const VERSION = '7.1';
   document.querySelectorAll('.app-version').forEach((el) => { el.textContent = `v${VERSION}`; });
 
   window.GameMode = {

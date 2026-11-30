@@ -1,21 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Memory Games: a 2 × 2 of cards, two face down and a matching pair (stars) face up.
-       As games are added this can become one square per game, like Multi Puzzle's icon. -->
+  <!-- Memory Games: one square per game, in game-picker order: Pairs, Sequence /
+       What's missing, Where was it, Grid recall / N-back, Number span.
+       Made by icons/make_icon.py: edit that, not this file; PNGs are rendered from this file. -->
   <rect width="512" height="512" fill="#12151c"/>
-  <g transform="translate(100 100)">
-    <rect width="148" height="148" rx="22" fill="#f6f7f9"/>
-    <path transform="translate(14 14) scale(5)" fill="#d6a54f" d="m12 2.5 2.8 6.1 6.7.7-5 4.5 1.4 6.6L12 17l-5.9 3.4 1.4-6.6-5-4.5 6.7-.7Z"/>
-  </g>
-  <g transform="translate(264 100)">
-    <rect width="148" height="148" rx="22" fill="#2b3344"/>
-    <g fill="#3f4a60"><circle cx="37" cy="37" r="10"/><circle cx="111" cy="37" r="10"/><circle cx="74" cy="74" r="10"/><circle cx="37" cy="111" r="10"/><circle cx="111" cy="111" r="10"/></g>
-  </g>
-  <g transform="translate(100 264)">
-    <rect width="148" height="148" rx="22" fill="#2b3344"/>
-    <g fill="#3f4a60"><circle cx="37" cy="37" r="10"/><circle cx="111" cy="37" r="10"/><circle cx="74" cy="74" r="10"/><circle cx="37" cy="111" r="10"/><circle cx="111" cy="111" r="10"/></g>
-  </g>
-  <g transform="translate(264 264)">
-    <rect width="148" height="148" rx="22" fill="#f6f7f9"/>
-    <path transform="translate(14 14) scale(5)" fill="#d6a54f" d="m12 2.5 2.8 6.1 6.7.7-5 4.5 1.4 6.6L12 17l-5.9 3.4 1.4-6.6-5-4.5 6.7-.7Z"/>
-  </g>
+  <!-- pairs -->
+  <g transform="translate(154 100)"><rect width="96" height="96" rx="14" fill="#f6f7f9"/><path transform="translate(10 10) scale(3.16667)" fill="#d6a54f" d="m12 2.5 2.8 6.1 6.7.7-5 4.5 1.4 6.6L12 17l-5.9 3.4 1.4-6.6-5-4.5 6.7-.7Z"/></g>
+  <!-- sequence -->
+  <g transform="translate(262 100)"><rect width="96" height="96" rx="14" fill="#1f2531"/><rect x="9" y="9" width="35" height="35" rx="7" fill="#67443e"/><rect x="52" y="9" width="35" height="35" rx="7" fill="#d6a54f"/><rect x="9" y="52" width="35" height="35" rx="7" fill="#4a5c4a"/><rect x="52" y="52" width="35" height="35" rx="7" fill="#3c5069"/></g>
+  <!-- missing -->
+  <g transform="translate(100 208)"><rect width="96" height="96" rx="14" fill="#1f2531"/><rect x="9" y="9" width="35" height="35" rx="7" fill="#e9edf4"/><path transform="translate(14 14) scale(1.04167)" fill="#c27a8d" d="M12 20.5S3.5 15.4 3.5 9.4A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 8.5 2.1c0 6-8.5 11.1-8.5 11.1Z"/><rect x="52" y="9" width="35" height="35" rx="7" fill="#e9edf4"/><path transform="translate(57 14) scale(1.04167)" fill="#4f9590" d="M12 2.5s7.5 8 7.5 12.5a7.5 7.5 0 0 1-15 0C4.5 10.5 12 2.5 12 2.5Z"/><rect x="9" y="52" width="35" height="35" rx="7" fill="#e9edf4"/><path transform="translate(14 57) scale(1.04167)" fill="#7f9f69" d="M12 3.5 21 19.5H3Z"/><rect x="53.5" y="53.5" width="32" height="32" rx="6" fill="none" stroke="#4a556d" stroke-width="3" stroke-dasharray="6 4"/></g>
+  <!-- where -->
+  <g transform="translate(208 208)"><rect width="96" height="96" rx="14" fill="#1f2531"/><rect x="9" y="9" width="22" height="22" rx="4" fill="#2b3344"/><rect x="37" y="9" width="22" height="22" rx="4" fill="#2b3344"/><rect x="65" y="9" width="22" height="22" rx="4" fill="#e9edf4"/><path transform="translate(67.5 11.5) scale(0.708333)" fill="#d6a54f" d="m12 2.5 2.8 6.1 6.7.7-5 4.5 1.4 6.6L12 17l-5.9 3.4 1.4-6.6-5-4.5 6.7-.7Z"/><rect x="9" y="37" width="22" height="22" rx="4" fill="#2b3344"/><rect x="37" y="37" width="22" height="22" rx="4" fill="#2b3344"/><rect x="65" y="37" width="22" height="22" rx="4" fill="#2b3344"/><rect x="9" y="65" width="22" height="22" rx="4" fill="#e9edf4"/><path transform="translate(11.5 67.5) scale(0.708333)" fill="#8d7cc0" d="M12 20.5S3.5 15.4 3.5 9.4A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 8.5 2.1c0 6-8.5 11.1-8.5 11.1Z"/><rect x="37" y="65" width="22" height="22" rx="4" fill="#2b3344"/><rect x="65" y="65" width="22" height="22" rx="4" fill="#2b3344"/></g>
+  <!-- grid -->
+  <g transform="translate(316 208)"><rect width="96" height="96" rx="14" fill="#1f2531"/><rect x="9" y="9" width="22" height="22" rx="4" fill="#5f84ad"/><rect x="37" y="9" width="22" height="22" rx="4" fill="#2b3344"/><rect x="65" y="9" width="22" height="22" rx="4" fill="#2b3344"/><rect x="9" y="37" width="22" height="22" rx="4" fill="#2b3344"/><rect x="37" y="37" width="22" height="22" rx="4" fill="#5f84ad"/><rect x="65" y="37" width="22" height="22" rx="4" fill="#5f84ad"/><rect x="9" y="65" width="22" height="22" rx="4" fill="#2b3344"/><rect x="37" y="65" width="22" height="22" rx="4" fill="#2b3344"/><rect x="65" y="65" width="22" height="22" rx="4" fill="#2b3344"/></g>
+  <!-- nback -->
+  <g transform="translate(154 316)"><rect width="96" height="96" rx="14" fill="#1f2531"/><rect x="9" y="58" width="22" height="22" rx="4" fill="#4f9590"/><rect x="37" y="58" width="22" height="22" rx="4" fill="#2b3344"/><rect x="65" y="58" width="22" height="22" rx="4" fill="#4f9590"/><path d="M76 52C76 22 20 22 20 48" fill="none" stroke="#c4cad6" stroke-width="5" stroke-linecap="round"/><path d="M12 40L20 51L28 40" fill="none" stroke="#c4cad6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <!-- numbers -->
+  <g transform="translate(262 316)"><rect width="96" height="96" rx="14" fill="#f6f7f9"/><g font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="34" text-anchor="middle"><text x="25" y="60" fill="#1d2330">3</text><text x="48" y="60" fill="#2b59c3">7</text><text x="71" y="60" fill="#1d2330">4</text></g><path d="M18 72h14M41 72h14M64 72h14" stroke="#c9ced8" stroke-width="4" stroke-linecap="round"/></g>
 </svg>
