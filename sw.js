@@ -1,7 +1,7 @@
 // Service worker: caches the app so it works offline once installed.
 // CACHE names the app's version (see VERSION in modes.js and "Versions" in
 // CLAUDE.md): change both together for every release, so phones pick it up.
-const CACHE = 'memory-games-v7.0';
+const CACHE = 'memory-games-v7.1';
 const FILES = [
   './',
   'index.html',

@@ -32,7 +32,7 @@ game being played) opens a pop-up listing every game (`#games-modal`).
 | `numbers.js` / `numbers-app.js` | Number span logic (`NumberSpan.create`, `answer`) / UI |
 | `sw.js` | Service worker: offline cache, network-first (falls back to the cached copy if the network takes over 3 s) |
 | `TODO.md` | Planned work and ideas for later |
-| `manifest.webmanifest`, `icons/` | Home-screen install. `icon.svg` is the source; PNGs are rendered from it with Playwright (`icon-maskable-512.png` has the art scaled to 88% on the background colour for Android masks) |
+| `manifest.webmanifest`, `icons/` | Home-screen install. `icon.svg` (one square per game, rows of 2 / 3 / 2 in game-picker order) is made by `icons/make_icon.py` (`python3 icons/make_icon.py > icons/icon.svg`): edit the script, not the SVG. PNGs (512, 192, 180 `apple-touch-icon`) are rendered from the SVG with Playwright; `icon-maskable-512.png` has the art scaled to 88% on the background colour for Android masks |
 
 Logic files (`common.js`, `pictures.js`, and each game's logic file) have no DOM code and can be loaded
 in Node with `require()` for testing. A logic file that needs `common.js` gets it with
@@ -108,6 +108,7 @@ landscape it sits bottom right, with the message top right.
 5. **Service worker**: add the files to `FILES` in `sw.js`.
 6. **Version**: one more **major** per game (e.g. 1.x → 2.0). Update the game list in this file and
    `README.md`, and the description in `index.html` / `manifest.webmanifest` if it names the games.
+   Add a square for it to the icon (`icons/make_icon.py`, then render the PNGs).
 7. Test it as in **Testing**, opening every game from the picker, on 320px-wide phones too.
 
 ## Coding rules
